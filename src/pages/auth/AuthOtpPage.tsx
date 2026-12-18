@@ -10,7 +10,14 @@ const OTP_LENGTH = 6
 
 export function AuthOtpPage() {
   const navigate = useNavigate()
-  const { identifier, method } = useAuthFlow()
+  const {
+    identifier,
+    method,
+    advanceOnboardingStep,
+    getResumeRoute,
+    hydrateAccountSession,
+    setIsAuthenticated,
+  } = useAuthFlow()
   const destination =
     identifier || (method === 'phone' ? '+91 98765 43210' : 'new.creator@example.com')
 
@@ -39,6 +46,16 @@ export function AuthOtpPage() {
     }
 
     setError('')
+    const resumeRoute = getResumeRoute(destination)
+    if (method === 'phone' && resumeRoute !== '/auth/otp') {
+      hydrateAccountSession(destination)
+      if (resumeRoute === '/bookings/intro') {
+        setIsAuthenticated(true)
+      }
+      navigate(resumeRoute)
+      return
+    }
+    advanceOnboardingStep(destination, 'profile')
     navigate('/auth/profile')
   }
 

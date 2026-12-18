@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import { useAuthFlow } from '../context/AuthFlowContext'
 
 interface NavActionProps {
   interactive: boolean
@@ -20,9 +21,13 @@ function NavAction({ interactive, to, className, children }: NavActionProps) {
 
 interface LandingPageViewProps {
   interactive?: boolean
+  authTarget?: string
 }
 
-export function LandingPageView({ interactive = true }: LandingPageViewProps) {
+export function LandingPageView({
+  interactive = true,
+  authTarget = '/auth/start',
+}: LandingPageViewProps) {
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-[#2B2B2B]">
       {/* Top Navigation */}
@@ -46,14 +51,14 @@ export function LandingPageView({ interactive = true }: LandingPageViewProps) {
           <div className="flex items-center gap-5 shrink-0">
             <NavAction
               interactive={interactive}
-              to="/auth/start"
+              to={authTarget}
               className="text-[12.5px] font-medium text-[#222222] hover:opacity-75 transition-opacity"
             >
               Sign In
             </NavAction>
             <NavAction
               interactive={interactive}
-              to="/auth/start"
+              to={authTarget}
               className="inline-flex items-center justify-center px-4 h-[32px] rounded-[5px] bg-[#1A1A1A] text-white text-[12.5px] font-medium hover:bg-[#333333] transition-colors"
             >
               Join as a Creator
@@ -80,14 +85,14 @@ export function LandingPageView({ interactive = true }: LandingPageViewProps) {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <NavAction
             interactive={interactive}
-            to="/auth/start"
+            to={authTarget}
             className="inline-flex items-center justify-center px-5 h-[36px] rounded-[5px] bg-[#424242] text-white text-[12.5px] font-medium hover:bg-[#2F2F2F] transition-colors"
           >
             Get Started
           </NavAction>
           <NavAction
             interactive={interactive}
-            to="/bookings/intro"
+            to={authTarget}
             className="inline-flex items-center justify-center px-5 h-[36px] rounded-[5px] bg-[#FFFFFF] text-[#333333] text-[12.5px] font-medium border border-[#CCCCCC] hover:bg-[#F5F5F5] transition-colors"
           >
             Explore Bookings
@@ -106,5 +111,11 @@ export function LandingPageView({ interactive = true }: LandingPageViewProps) {
 }
 
 export function LandingPage() {
-  return <LandingPageView interactive />
+  const { isAuthenticated, identifier, getResumeRoute, lastRoute } = useAuthFlow()
+  if (isAuthenticated) {
+    const resume = getResumeRoute(identifier)
+    const target = resume === '/bookings/intro' ? lastRoute : resume
+    return <Navigate to={target} replace />
+  }
+  return <LandingPageView interactive authTarget="/auth/start" />
 }

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../App'
 
 function renderAt(initialRoute: string) {
@@ -13,6 +13,10 @@ function renderAt(initialRoute: string) {
 }
 
 describe('01-auth: Creator Registration & Login Flow', () => {
+  beforeEach(() => {
+    window.localStorage.removeItem('creators_app_session_v1')
+    window.localStorage.removeItem('creators_app_last_route_v1')
+  })
   it('validates invalid email on 3a and toggles to mobile number mode', async () => {
     const user = userEvent.setup()
     renderAt('/auth/start')
@@ -65,7 +69,7 @@ describe('01-auth: Creator Registration & Login Flow', () => {
     await user.type(pwInput, 'weak123')
     expect(
       screen.getByText(
-        'Password must be 8+ characters and include a letter, a number, and a symbol.',
+        'Password must be 8+ characters and include an uppercase letter, a lowercase letter, a number, and a symbol.',
       ),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /create account/i })).toBeDisabled()
@@ -108,5 +112,126 @@ describe('01-auth: Creator Registration & Login Flow', () => {
     expect(saved.websiteColor).toBe('red')
     expect(saved.websiteFont).toBe('Urbanist')
     expect(document.documentElement.style.getPropertyValue('--brand-accent')).toBe('#17161C')
+  })
+
+  it('resumes exact onboarding step after midway reload at OTP or profile, and supports logout + switching accounts', async () => {
+    window.localStorage.removeItem('creators_app_accounts_v1')
+    window.localStorage.removeItem('creators_app_usernames_v1')
+    const user = userEvent.setup()
+
+    // 1. New signup stops midway at OTP
+    const first = renderAt('/auth/start')
+    await user.type(await screen.findByPlaceholderText('you@email.com'), 'qwerty@asus.com')
+    await user.click(screen.getByRole('button', { name: /continue with email/i }))
+    expect(await screen.findByRole('heading', { name: /create a password/i })).toBeInTheDocument()
+
+    await user.type(screen.getByPlaceholderText('Create a password'), 'Strong@123')
+    await user.click(screen.getByRole('button', { name: /create account/i }))
+    expect(
+      await screen.findByRole('heading', { name: /enter verification code/i }),
+    ).toBeInTheDocument()
+    first.unmount()
+
+    // 2. Simulate reload: returning with same credentials resumes at OTP
+    const second = renderAt('/auth/start')
+    await user.type(await screen.findByPlaceholderText('you@email.com'), 'qwerty@asus.com')
+    await user.click(screen.getByRole('button', { name: /continue with email/i }))
+    expect(await screen.findByRole('heading', { name: /enter your password/i })).toBeInTheDocument()
+
+    const pwInput = screen.getByPlaceholderText('Enter your password')
+    await user.type(pwInput, 'OtherPass@1')
+    await user.click(screen.getByRole('button', { name: /log in/i }))
+    expect(screen.getByText('Incorrect password. Try again or reset it.')).toBeInTheDocument()
+
+    await user.clear(pwInput)
+    await user.type(pwInput, 'Strong@123')
+    await user.click(screen.getByRole('button', { name: /log in/i }))
+    expect(
+      await screen.findByRole('heading', { name: /enter verification code/i }),
+    ).toBeInTheDocument()
+
+    // 3. Complete OTP -> reaches Profile, then simulate reload midway at Profile
+    await user.type(screen.getByLabelText(/verification code/i), '482917')
+    await user.click(screen.getByRole('button', { name: /^verify$/i }))
+    expect(
+      await screen.findByRole('heading', { name: /complete your profile/i }),
+    ).toBeInTheDocument()
+    second.unmount()
+
+    // 4. Returning with same credentials resumes directly at Complete your profile
+    const third = renderAt('/auth/start')
+    await user.type(await screen.findByPlaceholderText('you@email.com'), 'qwerty@asus.com')
+    await user.click(screen.getByRole('button', { name: /continue with email/i }))
+    await user.type(await screen.findByPlaceholderText('Enter your password'), 'Strong@123')
+    await user.click(screen.getByRole('button', { name: /log in/i }))
+    expect(
+      await screen.findByRole('heading', { name: /complete your profile/i }),
+    ).toBeInTheDocument()
+    third.unmount()
+
+    // 5. While logged in on /bookings/calls, visiting / redirects back to /bookings/calls (landing is logged-out only)
+    const fourth = renderAt('/auth/start')
+    await user.type(await screen.findByPlaceholderText('you@email.com'), 'aanya@example.com')
+    await user.click(screen.getByRole('button', { name: /continue with email/i }))
+    await user.type(await screen.findByPlaceholderText('Enter your password'), 'ValidPass@1')
+    await user.click(screen.getByRole('button', { name: /log in/i }))
+    expect(await screen.findByRole('heading', { name: /bookings/i })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: /^bookings$/i }))
+    expect(await screen.findByText('Priya Sharma')).toBeInTheDocument()
+
+    // Clicking Creators.app (/) without logging out redirects straight back to /bookings/calls
+    await user.click(screen.getByRole('link', { name: /^creators\.app$/i }))
+    expect(await screen.findByText('Priya Sharma')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /sign in/i })).not.toBeInTheDocument()
+    fourth.unmount()
+
+    // Simulating a second tab opening / while logged in -> redirects directly to last route (/bookings/calls)
+    const fifth = renderAt('/')
+    expect(await screen.findByText('Priya Sharma')).toBeInTheDocument()
+
+    // 6. Logout from dashboard allows landing page (/) where user can sign in with a different new account
+    await user.click(await screen.findByRole('button', { name: /account menu/i }))
+    await user.click(await screen.findByRole('button', { name: /log out/i }))
+    await user.click(await screen.findByRole('link', { name: /sign in/i }))
+    await user.type(await screen.findByPlaceholderText('you@email.com'), 'brandnew@asus.com')
+    await user.click(screen.getByRole('button', { name: /continue with email/i }))
+    expect(await screen.findByRole('heading', { name: /create a password/i })).toBeInTheDocument()
+    fifth.unmount()
+  })
+
+  it('syncs cross-tab login (landing -> last route) and cross-tab logout (dashboard -> landing) on storage/focus', async () => {
+    // Tab on landing page while another tab logs in and visits /bookings/calls
+    const tabOnLanding = renderAt('/')
+    expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument()
+
+    window.localStorage.setItem(
+      'creators_app_session_v1',
+      JSON.stringify({ identifier: 'aanya@example.com', isAuthenticated: true }),
+    )
+    window.localStorage.setItem('creators_app_last_route_v1', '/bookings/calls')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'creators_app_session_v1' }))
+
+    // Automatically redirects from landing to /bookings/calls
+    expect(await screen.findByText('Priya Sharma')).toBeInTheDocument()
+
+    // Now another tab logs out -> clears session in localStorage and fires storage event
+    window.localStorage.removeItem('creators_app_session_v1')
+    window.localStorage.removeItem('creators_app_last_route_v1')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'creators_app_session_v1' }))
+
+    // Automatically logs out this tab and redirects back to landing page (/)
+    expect(await screen.findByRole('link', { name: /sign in/i })).toBeInTheDocument()
+    tabOnLanding.unmount()
+
+    // Social login persists session immediately so returning focus stays signed in (never kicks back to /)
+    const user = userEvent.setup()
+    const socialTab = renderAt('/auth/start')
+    await user.click(await screen.findByRole('button', { name: /sign in with google/i }))
+    expect(await screen.findByRole('heading', { name: /bookings/i })).toBeInTheDocument()
+    window.dispatchEvent(new Event('focus'))
+    expect(screen.getByRole('heading', { name: /bookings/i })).toBeInTheDocument()
+    expect(window.localStorage.getItem('creators_app_session_v1')).toContain('aanya@example.com')
+    socialTab.unmount()
   })
 })

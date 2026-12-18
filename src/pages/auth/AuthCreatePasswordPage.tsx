@@ -9,12 +9,18 @@ import {
 } from '../../components/auth/AuthPrimitives'
 
 function isStrongPassword(pw: string) {
-  return pw.length >= 8 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw) && /[^A-Za-z0-9]/.test(pw)
+  return (
+    pw.length >= 8 &&
+    /[A-Z]/.test(pw) &&
+    /[a-z]/.test(pw) &&
+    /[0-9]/.test(pw) &&
+    /[^A-Za-z0-9]/.test(pw)
+  )
 }
 
 export function AuthCreatePasswordPage() {
   const navigate = useNavigate()
-  const { identifier } = useAuthFlow()
+  const { identifier, registerAccount } = useAuthFlow()
   const email = identifier || 'new.creator@example.com'
 
   const [password, setPassword] = useState('')
@@ -27,6 +33,7 @@ export function AuthCreatePasswordPage() {
     e.preventDefault()
     setTouched(true)
     if (!strong) return
+    registerAccount(email, password)
     navigate('/auth/otp')
   }
 
@@ -64,14 +71,14 @@ export function AuthCreatePasswordPage() {
           }}
           error={
             showWeakError
-              ? 'Password must be 8+ characters and include a letter, a number, and a symbol.'
+              ? 'Password must be 8+ characters and include an uppercase letter, a lowercase letter, a number, and a symbol.'
               : undefined
           }
         />
 
         {!showWeakError && (
           <p className="mt-2 text-[11.5px] leading-[17px] text-[#7A7687]">
-            Use 8+ characters with a mix of letters, numbers &amp; symbols.
+            Use 8+ characters with an uppercase letter, lowercase letter, number &amp; symbol.
           </p>
         )}
 

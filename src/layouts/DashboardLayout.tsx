@@ -1,7 +1,8 @@
-import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   BarChart2,
   BookOpen,
@@ -11,6 +12,7 @@ import {
   ChevronsUpDown,
   Handshake,
   Home,
+  LogOut,
   MessageSquare,
   SlidersHorizontal,
   Video,
@@ -22,7 +24,15 @@ import { useAuthFlow } from '../context/AuthFlowContext'
 import { useBookings } from '../context/BookingsContext'
 
 export function DashboardLayout() {
-  const { profile, activeDashboardTheme, activeDashboardFont } = useAuthFlow()
+  const {
+    identifier,
+    profile,
+    activeDashboardTheme,
+    activeDashboardFont,
+    isAuthenticated,
+    setLastRoute,
+    logout,
+  } = useAuthFlow()
   const {
     kabirPhase,
     setKabirPhase,
@@ -30,13 +40,50 @@ export function DashboardLayout() {
     setNotificationMode,
     restoreDemoCalls,
     hasUnsavedChanges,
+    setHasUnsavedChanges,
     setPendingLeaveTarget,
   } = useBookings()
   const location = useLocation()
   const navigate = useNavigate()
 
+  const wasAuthenticatedRef = useRef(isAuthenticated)
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      wasAuthenticatedRef.current = true
+      if (location.pathname.startsWith('/bookings')) {
+        setLastRoute(location.pathname)
+      }
+    } else if (wasAuthenticatedRef.current) {
+      wasAuthenticatedRef.current = false
+      navigate('/', { replace: true })
+    }
+  }, [isAuthenticated, location.pathname, navigate, setLastRoute])
+
   const [demoOpen, setDemoOpen] = useState(false)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const [reminderToast, setReminderToast] = useState(false)
+
+  const displayCreatorName =
+    profile.firstName || profile.lastName
+      ? `${profile.firstName} ${profile.lastName}`.trim()
+      : 'Karina Dang'
+  const displayCreatorEmail = identifier || 'karinadang.design@gmail.com'
+  const displayInitials =
+    profile.firstName || profile.lastName
+      ? `${profile.firstName[0] ?? ''}${profile.lastName[0] ?? ''}`.toUpperCase() || 'CR'
+      : 'KD'
+
+  const handleLogout = () => {
+    setAccountMenuOpen(false)
+    if (isAvailabilityRoute && hasUnsavedChanges) {
+      setPendingLeaveTarget('__logout__')
+      return
+    }
+    setHasUnsavedChanges(false)
+    logout()
+    navigate('/')
+  }
 
   useEffect(() => {
     if (!reminderToast) return
@@ -220,20 +267,50 @@ export function DashboardLayout() {
           </div>
         </div>
 
-        {/* Sidebar Footer: Creator Profile Card (always pinned at bottom of viewport) */}
+        {/* Sidebar Footer: Creator Profile Card with Logout Menu */}
         <div className="pt-2">
-          <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-[9px] bg-white border border-[#E5E5EA]">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-6 h-6 rounded-full bg-[#1C1B22] text-white text-[9.5px] font-semibold flex items-center justify-center shrink-0">
-                KD
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-[#17161C] truncate">Karina Dang</p>
-                <p className="text-[9.5px] text-[#636070] truncate">karinadang.design@gmai</p>
+          <Popover open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Account menu"
+                className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[9px] bg-white border border-[#E5E5EA] hover:border-[#CFCED6] transition-colors text-left cursor-pointer"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-6 h-6 rounded-full bg-[#1C1B22] text-white text-[9.5px] font-semibold flex items-center justify-center shrink-0">
+                    {displayInitials}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold text-[#17161C] truncate">
+                      {displayCreatorName}
+                    </p>
+                    <p className="text-[9.5px] text-[#636070] truncate">{displayCreatorEmail}</p>
+                  </div>
+                </div>
+                <ChevronsUpDown className="w-3.5 h-3.5 text-[#8A8696] shrink-0" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              side="top"
+              align="start"
+              className="w-[186px] rounded-[11px] border-[#E5E5EA] p-1.5 shadow-lg"
+            >
+              <div className="px-2 py-1.5 border-b border-[#EFEFF3] mb-1">
+                <p className="text-[11px] font-semibold text-[#17161C] truncate">
+                  {displayCreatorName}
+                </p>
+                <p className="text-[10px] text-[#636070] truncate">{displayCreatorEmail}</p>
               </div>
-            </div>
-            <ChevronsUpDown className="w-3.5 h-3.5 text-[#8A8696] shrink-0" />
-          </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-[7px] text-[12px] font-medium text-[#DC443A] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Log out</span>
+              </button>
+            </PopoverContent>
+          </Popover>
         </div>
       </aside>
 

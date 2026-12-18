@@ -62,6 +62,13 @@ describe('02-bookings: Calls & Availability Flow', () => {
     await user.click(modalAddButtons[modalAddButtons.length - 1])
     expect(saveBtn).toBeEnabled()
 
+    // Re-opening modal must NOT pre-select already-blocked dates and disables submit until new dates are picked
+    await user.click(screen.getByRole('button', { name: /add unavailable days/i }))
+    expect(await screen.findByText(/select one or more available dates/i)).toBeInTheDocument()
+    const reopenAddButtons = screen.getAllByRole('button', { name: /add unavailable days/i })
+    expect(reopenAddButtons[reopenAddButtons.length - 1]).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: /^cancel$/i }))
+
     // Switching to Pricing tab while dirty opens C42 modal
     await user.click(screen.getByRole('tab', { name: /^pricing$/i }))
     expect(screen.getByText('Save changes to availability?')).toBeInTheDocument()
@@ -77,5 +84,34 @@ describe('02-bookings: Calls & Availability Flow', () => {
     expect(
       screen.getByText(/if you leave now, these changes won't be saved\./i),
     ).toBeInTheDocument()
+  })
+
+  it('prevents overlapping or backwards time slots when adding hours on the same day', async () => {
+    const user = userEvent.setup()
+    renderAt('/bookings/availability')
+
+    // Monday initially has 10:00 AM – 1:00 PM and 3:00 – 6:00 PM
+    await user.click(screen.getByRole('button', { name: /add hours to monday/i }))
+
+    // Default free slot is 7:00 PM – 9:00 PM -> confirm adds it
+    await user.click(screen.getByRole('button', { name: /confirm hours/i }))
+    expect(screen.getByText('7:00 – 9:00 PM')).toBeInTheDocument()
+
+    // Opening + again must NOT default to 7:00 PM (already in use)
+    await user.click(screen.getByRole('button', { name: /add hours to monday/i }))
+    const startBtn = screen.getByRole('button', { name: /start time/i })
+    expect(startBtn).not.toHaveTextContent('7:00 PM')
+
+    // Inside start time menu, occupied times (10:00 AM, 3:00 PM, 7:00 PM, 8:00 PM) are disabled
+    await user.click(startBtn)
+    expect(screen.getByRole('button', { name: /^10:00 am\s*in use$/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^3:00 pm\s*in use$/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^7:00 pm\s*in use$/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^8:00 pm\s*in use$/i })).toBeDisabled()
+
+    // Selecting 1:00 PM (gap between 1:00 PM and 3:00 PM) clamps end time to <= 3:00 PM
+    await user.click(screen.getByRole('button', { name: /^1:00 pm$/i }))
+    const endTrigger = screen.getByRole('combobox', { name: /end time/i })
+    expect(endTrigger).toHaveTextContent('3:00 PM')
   })
 })

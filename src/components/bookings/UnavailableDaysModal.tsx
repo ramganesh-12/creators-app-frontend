@@ -51,6 +51,21 @@ function formatShortDate(date: Date) {
   })
 }
 
+function enumerateDateKeys(from: Date, to: Date): string[] {
+  const start = startOfDay(from)
+  const end = startOfDay(to)
+  if (end < start) return []
+  const keys: string[] = []
+  let cursor = start
+  let guard = 0
+  while (cursor <= end && guard < 366) {
+    keys.push(toDateKey(cursor))
+    cursor = addDays(cursor, 1)
+    guard += 1
+  }
+  return keys
+}
+
 export function UnavailableDaysModal({
   open,
   existingBlockedDateKeys,
@@ -60,27 +75,74 @@ export function UnavailableDaysModal({
 }: UnavailableDaysModalProps) {
   const [todayStart] = useState(() => startOfDay(new Date()))
   const currentMonth = new Date(todayStart.getFullYear(), todayStart.getMonth(), 1)
+  const maxMonth = new Date(todayStart.getFullYear() + 1, todayStart.getMonth(), 1)
+  const maxSelectableDate = addDays(todayStart, 365)
   const call1Date = addDays(todayStart, 5)
   const call2Date = addDays(todayStart, 6)
 
-  // Default selection: 3 upcoming days starting 4 days from today (includes both demo booked calls)
-  const [range, setRange] = useState<DateRange | undefined>({
-    from: addDays(todayStart, 4),
-    to: addDays(todayStart, 6),
-  })
-  const [note, setNote] = useState('Goa shoot')
+  const blockedSet = new Set(existingBlockedDateKeys)
 
-  const fromDate = range?.from
-  const toDate = range?.to ?? range?.from
-
-  const selectedDateKeys: string[] = []
-  if (fromDate && toDate) {
-    const startMs = startOfDay(fromDate).getTime()
-    const endMs = startOfDay(toDate).getTime()
-    const dayMs = 24 * 60 * 60 * 1000
-    for (let t = startMs; t <= endMs; t += dayMs) {
-      selectedDateKeys.push(toDateKey(new Date(t)))
+  const getInitialSelection = (): { range: DateRange | undefined; note: string } => {
+    const defaultFrom = addDays(todayStart, 4)
+    const defaultTo = addDays(todayStart, 6)
+    const defaultKeys = enumerateDateKeys(defaultFrom, defaultTo)
+    const hasConflict = defaultKeys.some((k) => blockedSet.has(k))
+    if (hasConflict) {
+      return { range: undefined, note: '' }
     }
+    return {
+      range: { from: defaultFrom, to: defaultTo },
+      note: 'Goa shoot',
+    }
+  }
+
+  const [initial] = useState(getInitialSelection)
+  const [range, setRange] = useState<DateRange | undefined>(initial.range)
+  const [note, setNote] = useState(initial.note)
+  const [selectionError, setSelectionError] = useState('')
+
+  const fromDate = range?.from ? startOfDay(range.from) : undefined
+  const toDate = range?.to ? startOfDay(range.to) : fromDate
+
+  const selectedDateKeys = fromDate && toDate ? enumerateDateKeys(fromDate, toDate) : []
+
+  const hasInvalidDate =
+    !fromDate ||
+    !toDate ||
+    toDate < fromDate ||
+    fromDate < todayStart ||
+    toDate > maxSelectableDate ||
+    selectedDateKeys.length === 0 ||
+    selectedDateKeys.some((k) => blockedSet.has(k))
+
+  const handleSelectRange = (nextRange: DateRange | undefined) => {
+    if (!nextRange?.from) {
+      setRange(undefined)
+      setSelectionError('')
+      return
+    }
+
+    const nextFrom = startOfDay(nextRange.from)
+    const nextTo = nextRange.to ? startOfDay(nextRange.to) : nextFrom
+
+    if (nextFrom < todayStart || nextTo > maxSelectableDate) {
+      setSelectionError('Please choose dates between today and 1 year ahead.')
+      return
+    }
+
+    if (nextTo < nextFrom) {
+      setSelectionError('End date cannot be earlier than start date.')
+      return
+    }
+
+    const keys = enumerateDateKeys(nextFrom, nextTo)
+    if (keys.some((k) => blockedSet.has(k))) {
+      setSelectionError("Ranges can't include days already marked unavailable.")
+      return
+    }
+
+    setSelectionError('')
+    setRange({ from: nextFrom, to: nextRange.to ? nextTo : undefined })
   }
 
   const affectedCalls = [
@@ -93,21 +155,21 @@ export function UnavailableDaysModal({
   ]
 
   const rangeSummaryText =
-    fromDate && toDate
+    fromDate && toDate && !hasInvalidDate
       ? fromDate.getTime() === toDate.getTime()
         ? `${formatShortDate(fromDate)} · 1 day unavailable`
-        : `${formatShortDate(fromDate)} – ${formatShortDate(toDate)} · ${selectedDateKeys.length || 1} days unavailable`
-      : 'Select one or more dates'
+        : `${formatShortDate(fromDate)} – ${formatShortDate(toDate)} · ${selectedDateKeys.length} days unavailable`
+      : 'Select one or more available dates'
 
   const handleSubmit = () => {
-    if (!fromDate || !toDate) return
+    if (!fromDate || !toDate || hasInvalidDate) return
     const startDay = fromDate.getDate()
     const endDay = toDate.getDate()
     const startMonthShort = fromDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()
     const endMonthShort = toDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()
 
     let dateLabel = `${startMonthShort} ${startDay}`
-    if (startOfDay(fromDate).getTime() !== startOfDay(toDate).getTime()) {
+    if (fromDate.getTime() !== toDate.getTime()) {
       dateLabel =
         startMonthShort === endMonthShort && fromDate.getFullYear() === toDate.getFullYear()
           ? `${startMonthShort} ${startDay}–${endDay}`
@@ -145,14 +207,16 @@ export function UnavailableDaysModal({
             mode="range"
             defaultMonth={currentMonth}
             startMonth={currentMonth}
+            endMonth={maxMonth}
             weekStartsOn={1}
             showOutsideDays={false}
             excludeDisabled
             selected={range}
-            onSelect={setRange}
-            disabled={(date) =>
-              startOfDay(date) < todayStart || existingBlockedDateKeys.includes(toDateKey(date))
-            }
+            onSelect={handleSelectRange}
+            disabled={(date) => {
+              const d = startOfDay(date)
+              return d < todayStart || d > maxSelectableDate || blockedSet.has(toDateKey(d))
+            }}
             className="w-full p-0 [--cell-size:28px]"
             classNames={{
               root: 'w-full',
@@ -173,7 +237,12 @@ export function UnavailableDaysModal({
           />
 
           {existingBlockedHint && (
-            <p className="mt-1.5 px-1 text-[10px] text-[#8A8696]">{existingBlockedHint}</p>
+            <p className="mt-1.5 px-1 text-[10px] text-[#636070]">{existingBlockedHint}</p>
+          )}
+          {selectionError && (
+            <p role="alert" className="mt-1 px-1 text-[10.5px] font-medium text-[#D1342F]">
+              {selectionError}
+            </p>
           )}
         </div>
 
@@ -202,7 +271,7 @@ export function UnavailableDaysModal({
         </div>
 
         {/* Soft Peach-Amber Warning Callout (exact C27) */}
-        {affectedCalls.length > 0 && (
+        {affectedCalls.length > 0 && !hasInvalidDate && (
           <div className="mt-2.5 rounded-[9px] bg-[#FFF4E5] px-3 py-2 text-[11px] leading-[15px]">
             <div className="flex items-center gap-1.5 font-semibold text-[#B45309]">
               <AlertTriangle className="w-3 h-3 shrink-0" />
@@ -227,7 +296,7 @@ export function UnavailableDaysModal({
         )}
 
         {/* Footer */}
-        <div className="mt-3 flex items-center justify-end gap-2">
+        <div className="mt-3 pt-1 flex items-center justify-end gap-2">
           <Button
             type="button"
             variant="outline"
@@ -238,10 +307,10 @@ export function UnavailableDaysModal({
           </Button>
           <Button
             type="button"
-            disabled={!fromDate}
+            disabled={hasInvalidDate}
             onClick={handleSubmit}
             className={`px-3.5 h-8 rounded-[8px] text-[12px] font-semibold shadow-none transition-colors ${
-              !fromDate
+              hasInvalidDate
                 ? 'bg-[#E4E3E8] text-[#9A97A4] opacity-100 cursor-not-allowed'
                 : 'bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent-hover)] cursor-pointer'
             }`}

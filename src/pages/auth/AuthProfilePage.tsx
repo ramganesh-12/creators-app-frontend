@@ -21,15 +21,21 @@ import { Slider } from '@/components/ui/slider'
 import { useAuthFlow } from '../../context/AuthFlowContext'
 import { AuthTextInput } from '../../components/auth/AuthPrimitives'
 
-const TAKEN_USERNAMES = ['taken', 'admin']
-const USERNAME_SUGGESTIONS = ['aanya.kapoor', 'aanya_k', 'itsaanya']
+const DEFAULT_USERNAME_SUGGESTIONS = ['aanya.kapoor', 'aanya_k', 'itsaanya']
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 type PhotoModalState = 'closed' | 'crop' | 'upload_failed'
 
 export function AuthProfilePage() {
   const navigate = useNavigate()
-  const { profile, updateProfile } = useAuthFlow()
+  const {
+    identifier,
+    profile,
+    updateProfile,
+    claimUsername,
+    isUsernameTaken,
+    advanceOnboardingStep,
+  } = useAuthFlow()
 
   const [firstName, setFirstName] = useState(profile.firstName)
   const [lastName, setLastName] = useState(profile.lastName)
@@ -205,19 +211,31 @@ export function AuthProfilePage() {
       return
     }
 
-    if (TAKEN_USERNAMES.includes(cleanedUsername)) {
+    if (isUsernameTaken(cleanedUsername)) {
       setUsernameTaken(true)
       return
     }
 
-    updateProfile({
+    const profilePatch = {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       username: cleanedUsername,
       avatarUrl,
-    })
+    }
+    claimUsername(cleanedUsername)
+    updateProfile(profilePatch)
+    advanceOnboardingStep(identifier, 'website-preview', profilePatch)
     navigate('/auth/website-preview')
   }
+
+  const suggestions = (() => {
+    const base = cleanedUsername
+    const candidates =
+      !base || base === 'taken' || base === 'admin'
+        ? DEFAULT_USERNAME_SUGGESTIONS
+        : [`${base}.creator`, `${base}_1`, `its${base}`, `${base}_official`]
+    return candidates.filter((s) => !isUsernameTaken(s)).slice(0, 3)
+  })()
 
   const selectSuggestion = (suggestion: string) => {
     setUsername(suggestion)
@@ -359,7 +377,7 @@ export function AuthProfilePage() {
             {usernameTaken && (
               <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px]">
                 <span className="text-[#7A7687]">Try:</span>
-                {USERNAME_SUGGESTIONS.map((s) => (
+                {suggestions.map((s) => (
                   <button
                     key={s}
                     type="button"

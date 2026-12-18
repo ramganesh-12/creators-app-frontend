@@ -819,30 +819,32 @@ export function CallsLandingPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Past Calls / Booking History Sheet */}
+      {/* Past Calls / Booking History Sheet (same slide-over modal as View details) */}
       <Sheet open={showPastCalls} onOpenChange={setShowPastCalls}>
         <SheetContent
           side="right"
-          className="w-full sm:max-w-[420px] p-0 gap-0 border-l border-[#E5E5EA] flex flex-col justify-between"
+          className="w-full sm:max-w-[460px] p-0 gap-0 flex flex-col justify-between rounded-l-[16px] overflow-hidden"
         >
           <div className="overflow-y-auto flex-1">
-            <SheetHeader className="px-6 pt-5 pb-4 border-b border-[#EFEFF3] text-left">
-              <SheetTitle className="text-[16px] font-semibold text-[#17161C]">
-                Past calls
-              </SheetTitle>
-              <SheetDescription className="text-[12px] text-[#686475]">
-                Completed and refunded 1:1 call bookings.
-              </SheetDescription>
+            <SheetHeader className="px-6 pt-5 pb-4 border-b border-[#EFEFF3] text-left space-y-0">
+              <div className="pr-8">
+                <SheetTitle className="text-[16px] leading-5 font-semibold text-[#17161C]">
+                  Past calls
+                </SheetTitle>
+                <SheetDescription className="mt-1 text-[12px] text-[#7A7687]">
+                  Completed and refunded 1:1 call bookings.
+                </SheetDescription>
+              </div>
             </SheetHeader>
 
-            <div className="p-5 space-y-2.5">
+            <div className="px-6 py-5 space-y-3">
               {pastCalls.map((call) => (
                 <div
                   key={call.id}
                   className="rounded-[12px] border border-[#E5E5EA] bg-white p-3.5 flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Avatar className="w-8 h-8 shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar className="w-10 h-10 shrink-0">
                       <AvatarImage
                         src={call.avatarUrl}
                         alt={call.fanName}
@@ -851,18 +853,20 @@ export function CallsLandingPage() {
                       <AvatarFallback>{call.initial}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-[#17161C] truncate">
+                      <p className="text-[13.5px] font-semibold text-[#17161C] truncate">
                         {call.fanName}
                       </p>
-                      <p className="text-[11px] text-[#686475] truncate">{call.dateLabel}</p>
-                      <p className="text-[11px] text-[#686475]">
-                        {call.callType} · {call.durationMins} min
+                      <p className="mt-0.5 text-[11.5px] text-[#686475] truncate">
+                        {call.dateLabel}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#7A7687]">
+                        {call.callType} call · {call.durationMins} min
                       </p>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-[12.5px] font-semibold text-[#17161C]">{call.price}</p>
-                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#15803D] text-[10px] font-semibold">
+                    <p className="text-[13px] font-semibold text-[#17161C]">{call.price}</p>
+                    <span className="inline-block mt-1 px-2 py-0.5 rounded-[5px] bg-[#ECFDF5] text-[#15803D] text-[10.5px] font-semibold">
                       {call.status}
                     </span>
                   </div>
@@ -870,10 +874,20 @@ export function CallsLandingPage() {
               ))}
             </div>
           </div>
+
+          <div className="px-6 py-4 border-t border-[#EFEFF3] flex items-center justify-end gap-2.5 bg-white">
+            <Button
+              type="button"
+              onClick={() => setShowPastCalls(false)}
+              className="px-5 h-9 rounded-[8px] bg-[var(--brand-accent)] text-white text-[12.5px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
+            >
+              Done
+            </Button>
+          </div>
         </SheetContent>
       </Sheet>
 
-      {/* Upcoming Call Details Sheet */}
+      {/* Upcoming Call Details Sheet (same slide-over modal as View details) */}
       <Sheet
         open={Boolean(selectedUpcoming)}
         onOpenChange={(open) => {
@@ -882,74 +896,86 @@ export function CallsLandingPage() {
       >
         <SheetContent
           side="right"
-          className="w-full sm:max-w-[400px] p-0 gap-0 border-l border-[#E5E5EA] flex flex-col justify-between"
+          className="w-full sm:max-w-[460px] p-0 gap-0 flex flex-col justify-between rounded-l-[16px] overflow-hidden"
         >
           {selectedUpcoming && (
-            <div className="overflow-y-auto flex-1">
-              <SheetHeader className="px-6 pt-5 pb-4 border-b border-[#EFEFF3] text-left">
-                <div className="flex items-center gap-3">
-                  <Avatar className="w-10 h-10 shrink-0">
-                    <AvatarImage
-                      src={selectedUpcoming.avatarUrl}
-                      alt={selectedUpcoming.fanName}
-                      className="object-cover"
-                    />
-                    <AvatarFallback>{selectedUpcoming.initial}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <SheetTitle className="text-[16px] font-semibold text-[#17161C]">
-                      {selectedUpcoming.fanName}
-                    </SheetTitle>
-                    <SheetDescription className="text-[12px] text-[#686475]">
-                      Confirmed upcoming booking
-                    </SheetDescription>
+            <>
+              <div className="overflow-y-auto flex-1">
+                <SheetHeader className="px-6 pt-5 pb-4 border-b border-[#EFEFF3] text-left space-y-0">
+                  <div className="flex items-start gap-3 pr-8">
+                    <Avatar className="w-10 h-10 shrink-0">
+                      <AvatarImage
+                        src={selectedUpcoming.avatarUrl}
+                        alt={selectedUpcoming.fanName}
+                        className="object-cover"
+                      />
+                      <AvatarFallback>{selectedUpcoming.initial}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <SheetTitle className="text-[16px] leading-5 font-semibold text-[#17161C]">
+                        {selectedUpcoming.fanName}
+                      </SheetTitle>
+                      <SheetDescription className="mt-0.5 text-[12px] text-[#7A7687]">
+                        Confirmed upcoming booking
+                      </SheetDescription>
+                    </div>
                   </div>
-                </div>
-              </SheetHeader>
+                </SheetHeader>
 
-              <div className="px-6 py-5 space-y-4 text-[12.5px]">
-                <div className="flex items-start gap-3">
-                  <span className="w-7.5 h-7.5 rounded-[8px] bg-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5">
-                    {selectedUpcoming.callType === 'Video' ? (
-                      <Video className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
-                    ) : (
-                      <Phone className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
-                    )}
-                  </span>
-                  <div>
-                    <p className="text-[11px] text-[#686475]">Call</p>
-                    <p className="mt-0.5 font-semibold text-[#17161C]">
-                      {selectedUpcoming.callType} call · {selectedUpcoming.durationMins} min
-                    </p>
+                <div className="px-6 py-5 space-y-4 text-[12.5px]">
+                  <div className="flex items-start gap-3">
+                    <span className="w-7.5 h-7.5 rounded-[8px] bg-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5">
+                      {selectedUpcoming.callType === 'Video' ? (
+                        <Video className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                      ) : (
+                        <Phone className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                      )}
+                    </span>
+                    <div>
+                      <p className="text-[11px] text-[#686475]">Call</p>
+                      <p className="mt-0.5 font-semibold text-[#17161C]">
+                        {selectedUpcoming.callType} call · {selectedUpcoming.durationMins} min
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-start gap-3">
-                  <span className="w-7.5 h-7.5 rounded-[8px] bg-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5">
-                    <Calendar className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
-                  </span>
-                  <div>
-                    <p className="text-[11px] text-[#686475]">When</p>
-                    <p className="mt-0.5 font-semibold text-[#17161C]">
-                      {selectedUpcoming.dateTagTop} {selectedUpcoming.dateTagBottom} ·{' '}
-                      {selectedUpcoming.timeRange}
-                    </p>
+                  <div className="flex items-start gap-3">
+                    <span className="w-7.5 h-7.5 rounded-[8px] bg-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5">
+                      <Calendar className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                    </span>
+                    <div>
+                      <p className="text-[11px] text-[#686475]">When</p>
+                      <p className="mt-0.5 font-semibold text-[#17161C]">
+                        {selectedUpcoming.dateTagTop} {selectedUpcoming.dateTagBottom} ·{' '}
+                        {selectedUpcoming.timeRange}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-start gap-3">
-                  <span className="w-7.5 h-7.5 rounded-[8px] bg-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5">
-                    <Wallet className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
-                  </span>
-                  <div>
-                    <p className="text-[11px] text-[#686475]">Payment</p>
-                    <p className="mt-0.5 font-semibold text-[#17161C]">
-                      {selectedUpcoming.price} paid
-                    </p>
+                  <div className="flex items-start gap-3">
+                    <span className="w-7.5 h-7.5 rounded-[8px] bg-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5">
+                      <Wallet className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                    </span>
+                    <div>
+                      <p className="text-[11px] text-[#686475]">Payment</p>
+                      <p className="mt-0.5 font-semibold text-[#17161C]">
+                        {selectedUpcoming.price} paid
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+
+              <div className="px-6 py-4 border-t border-[#EFEFF3] flex items-center justify-end gap-2.5 bg-white">
+                <Button
+                  type="button"
+                  onClick={() => setSelectedUpcoming(null)}
+                  className="px-5 h-9 rounded-[8px] bg-[var(--brand-accent)] text-white text-[12.5px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
+                >
+                  Done
+                </Button>
+              </div>
+            </>
           )}
         </SheetContent>
       </Sheet>

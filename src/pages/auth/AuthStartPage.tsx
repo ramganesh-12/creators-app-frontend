@@ -23,6 +23,8 @@ export function AuthStartPage() {
     identifier,
     setIdentifier,
     setIsExistingAccount,
+    isRegisteredEmail,
+    ensurePhoneAccount,
     setIsAuthenticated,
     clearProfileDraft,
   } = useAuthFlow()
@@ -52,9 +54,7 @@ export function AuthStartPage() {
       setError('')
       setIdentifier(trimmed)
 
-      const lower = trimmed.toLowerCase()
-      const existing =
-        lower === 'aanya@example.com' || lower.includes('existing') || lower.includes('aanya')
+      const existing = isRegisteredEmail(trimmed)
       setIsExistingAccount(existing)
       if (!existing) {
         clearProfileDraft()
@@ -69,6 +69,7 @@ export function AuthStartPage() {
       setError('')
       setIdentifier(trimmed)
       setIsExistingAccount(false)
+      ensurePhoneAccount(trimmed)
       clearProfileDraft()
       navigate('/auth/otp')
     }

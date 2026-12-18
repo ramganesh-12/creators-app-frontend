@@ -10,7 +10,13 @@ import {
 
 export function AuthPasswordPage() {
   const navigate = useNavigate()
-  const { identifier, setIsAuthenticated } = useAuthFlow()
+  const {
+    identifier,
+    setIsAuthenticated,
+    verifyAccountPassword,
+    getResumeRoute,
+    hydrateAccountSession,
+  } = useAuthFlow()
   const email = identifier || 'aanya@example.com'
 
   const [password, setPassword] = useState('')
@@ -22,14 +28,18 @@ export function AuthPasswordPage() {
     e.preventDefault()
     if (isEmpty) return
 
-    if (password.toLowerCase() === 'wrong' || password.length < 6) {
+    if (!verifyAccountPassword(email, password)) {
       setError('Incorrect password. Try again or reset it.')
       return
     }
 
     setError('')
-    setIsAuthenticated(true)
-    navigate('/bookings/intro')
+    hydrateAccountSession(email)
+    const nextRoute = getResumeRoute(email)
+    if (nextRoute === '/bookings/intro') {
+      setIsAuthenticated(true)
+    }
+    navigate(nextRoute)
   }
 
   return (

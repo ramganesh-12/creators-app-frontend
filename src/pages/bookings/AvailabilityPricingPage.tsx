@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useAuthFlow } from '../../context/AuthFlowContext'
 import {
   useBookings,
   type TimeSlot,
@@ -65,11 +66,17 @@ const TIME_OPTIONS = [
   '11:00 AM',
   '11:30 AM',
   '12:00 PM',
+  '12:30 PM',
   '1:00 PM',
+  '1:30 PM',
   '2:00 PM',
+  '2:30 PM',
   '3:00 PM',
+  '3:30 PM',
   '4:00 PM',
+  '4:30 PM',
   '5:00 PM',
+  '5:30 PM',
   '6:00 PM',
   '6:30 PM',
   '7:00 PM',
@@ -78,7 +85,67 @@ const TIME_OPTIONS = [
   '8:30 PM',
   '9:00 PM',
   '9:30 PM',
+  '10:00 PM',
 ]
+
+function slotsOverlap(startA: number, endA: number, startB: number, endB: number): boolean {
+  return startA < endB && endA > startB
+}
+
+function getValidEndOptions(slots: TimeSlot[], startTime: string): string[] {
+  const startMins = timeToMinutes(startTime)
+  const laterStarts = slots.map((s) => timeToMinutes(s.start)).filter((m) => m > startMins)
+  const nextSlotStart = laterStarts.length > 0 ? Math.min(...laterStarts) : Infinity
+
+  return TIME_OPTIONS.filter((t) => {
+    const endMins = timeToMinutes(t)
+    return endMins > startMins && endMins <= nextSlotStart
+  })
+}
+
+function isStartTimeInUse(slots: TimeSlot[], startTime: string): boolean {
+  const startMins = timeToMinutes(startTime)
+  const insideExisting = slots.some(
+    (s) => startMins >= timeToMinutes(s.start) && startMins < timeToMinutes(s.end),
+  )
+  if (insideExisting) return true
+  return getValidEndOptions(slots, startTime).length === 0
+}
+
+function pickDefaultEnd(validEnds: string[], startTime: string): string {
+  const targetMins = timeToMinutes(startTime) + 120
+  const preferred = validEnds.find((t) => timeToMinutes(t) === targetMins)
+  return preferred ?? validEnds[validEnds.length - 1] ?? ''
+}
+
+function findFirstAvailableRange(slots: TimeSlot[]): { start: string; end: string } | null {
+  // Prefer 7:00 PM – 9:00 PM if completely free (matches Figma C25 default)
+  if (!isStartTimeInUse(slots, '7:00 PM')) {
+    const ends = getValidEndOptions(slots, '7:00 PM')
+    if (ends.length > 0) {
+      return { start: '7:00 PM', end: pickDefaultEnd(ends, '7:00 PM') }
+    }
+  }
+
+  for (const candidate of TIME_OPTIONS.slice(0, -1)) {
+    if (!isStartTimeInUse(slots, candidate)) {
+      const ends = getValidEndOptions(slots, candidate)
+      if (ends.length > 0) {
+        return { start: candidate, end: pickDefaultEnd(ends, candidate) }
+      }
+    }
+  }
+  return null
+}
+
+function isRangeValid(slots: TimeSlot[], startTime: string, endTime: string): boolean {
+  const startMins = timeToMinutes(startTime)
+  const endMins = timeToMinutes(endTime)
+  if (endMins <= startMins) return false
+  return !slots.some((s) =>
+    slotsOverlap(startMins, endMins, timeToMinutes(s.start), timeToMinutes(s.end)),
+  )
+}
 
 function formatSlotChip(slot: TimeSlot) {
   const startIsPm = slot.start.includes('PM')
@@ -96,6 +163,7 @@ function slotsSignature(day: WeekDaySchedule) {
 
 export function AvailabilityPricingPage() {
   const navigate = useNavigate()
+  const { logout } = useAuthFlow()
   const {
     savedWeek,
     setSavedWeek,
@@ -171,8 +239,9 @@ export function AvailabilityPricingPage() {
   useEffect(() => {
     return () => {
       setPendingLeaveTarget(null)
+      setIsDirty(false)
     }
-  }, [setPendingLeaveTarget])
+  }, [setIsDirty, setPendingLeaveTarget])
 
   // Pricing tab state
   const [video30Price, setVideo30Price] = useState(savedPricing.video30Price)
@@ -235,28 +304,40 @@ export function AvailabilityPricingPage() {
   }
 
   const openInlineAdd = (dayName: string) => {
+    const dayObj = week.find((d) => d.day === dayName)
+    const fallbackRange = findFirstAvailableRange(dayObj?.slots ?? [])
+    if (!fallbackRange) return
     setCopySourceDay(null)
     setAddingDay(dayName)
-    setNewStart('7:00 PM')
-    setNewEnd('9:00 PM')
+    setNewStart(fallbackRange.start)
+    setNewEnd(fallbackRange.end)
     setStartMenuOpen(false)
   }
 
   const confirmInlineAdd = (dayName: string) => {
-    if (timeToMinutes(newEnd) <= timeToMinutes(newStart)) return
+    const dayObj = week.find((d) => d.day === dayName)
+    if (!dayObj || !isRangeValid(dayObj.slots, newStart, newEnd)) return
     setWeek((prev) =>
-      prev.map((d) =>
-        d.day === dayName
-          ? {
-              ...d,
-              enabled: true,
-              slots: [
-                ...d.slots,
-                { id: `${d.short.toLowerCase()}-${Date.now()}`, start: newStart, end: newEnd },
-              ],
-            }
-          : d,
-      ),
+      prev.map((d) => {
+        if (d.day !== dayName) return d
+        const nextSlot: TimeSlot = {
+          id: `${d.short.toLowerCase()}-${Date.now()}`,
+          start: newStart,
+          end: newEnd,
+        }
+        const insertAt = d.slots.findIndex(
+          (s) => timeToMinutes(s.start) > timeToMinutes(nextSlot.start),
+        )
+        const updatedSlots =
+          insertAt === -1
+            ? [...d.slots, nextSlot]
+            : [...d.slots.slice(0, insertAt), nextSlot, ...d.slots.slice(insertAt)]
+        return {
+          ...d,
+          enabled: true,
+          slots: updatedSlots,
+        }
+      }),
     )
     setAddingDay(null)
     setStartMenuOpen(false)
@@ -515,9 +596,10 @@ export function AvailabilityPricingPage() {
                               type="button"
                               variant="outline"
                               size="icon"
+                              disabled={!findFirstAvailableRange(item.slots)}
                               onClick={() => openInlineAdd(item.day)}
                               aria-label={`Add hours to ${item.day}`}
-                              className="w-[32px] h-[32px] rounded-[8px] bg-white border-[#E2E1E7] text-[#5B5868] hover:bg-[#F5F5F7] hover:text-[#17161C] shadow-none cursor-pointer"
+                              className="w-[32px] h-[32px] rounded-[8px] bg-white border-[#E2E1E7] text-[#5B5868] hover:bg-[#F5F5F7] hover:text-[#17161C] shadow-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                               <Plus className="w-3.5 h-3.5" />
                             </Button>
@@ -645,118 +727,119 @@ export function AvailabilityPricingPage() {
                     </div>
 
                     {/* C25: Inline + Add hours edit row */}
-                    {isAddingHere && (
-                      <div className="mt-2.5 pl-0 sm:pl-[132px]">
-                        <div className="inline-flex flex-wrap items-center gap-2 p-1.5 rounded-[10px] bg-[#F5F4F1]">
-                          <Popover open={startMenuOpen} onOpenChange={setStartMenuOpen}>
-                            <PopoverTrigger asChild>
-                              <button
+                    {isAddingHere &&
+                      (() => {
+                        const validEnds = getValidEndOptions(item.slots, newStart)
+                        const canConfirm = isRangeValid(item.slots, newStart, newEnd)
+                        return (
+                          <div className="mt-2.5 pl-0 sm:pl-[132px]">
+                            <div className="inline-flex flex-wrap items-center gap-2 p-1.5 rounded-[10px] bg-[#F5F4F1]">
+                              <Popover open={startMenuOpen} onOpenChange={setStartMenuOpen}>
+                                <PopoverTrigger asChild>
+                                  <button
+                                    type="button"
+                                    aria-label="Start time"
+                                    className="h-[34px] px-3 rounded-[8px] bg-white border-[1.5px] border-[#17161C] text-[13px] font-semibold text-[#17161C] inline-flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <span>{newStart}</span>
+                                    <ChevronDown className="w-3.5 h-3.5 text-[#5B5868]" />
+                                  </button>
+                                </PopoverTrigger>
+                                <PopoverContent
+                                  align="start"
+                                  className="w-[205px] rounded-[12px] border-[#E5E5EA] p-0 overflow-hidden shadow-xl"
+                                >
+                                  <div className="py-1 max-h-[240px] overflow-y-auto">
+                                    {TIME_OPTIONS.slice(0, -1).map((slotTime) => {
+                                      const inUse = isStartTimeInUse(item.slots, slotTime)
+                                      const selected = slotTime === newStart
+                                      return (
+                                        <button
+                                          key={slotTime}
+                                          type="button"
+                                          disabled={inUse}
+                                          onClick={() => {
+                                            setNewStart(slotTime)
+                                            const nextValidEnds = getValidEndOptions(
+                                              item.slots,
+                                              slotTime,
+                                            )
+                                            if (!nextValidEnds.includes(newEnd)) {
+                                              setNewEnd(pickDefaultEnd(nextValidEnds, slotTime))
+                                            }
+                                            setStartMenuOpen(false)
+                                          }}
+                                          className={`w-full px-3.5 py-2 text-[13px] flex items-center justify-between ${
+                                            inUse
+                                              ? 'text-[#B8B6C2] cursor-not-allowed'
+                                              : selected
+                                                ? 'bg-[#F0EFEA] font-semibold text-[#17161C] cursor-pointer'
+                                                : 'text-[#17161C] hover:bg-[#F7F7F9] cursor-pointer'
+                                          }`}
+                                        >
+                                          <span>{slotTime}</span>
+                                          {inUse ? (
+                                            <span className="text-[11px] font-medium text-[#B8B6C2]">
+                                              In use
+                                            </span>
+                                          ) : selected ? (
+                                            <Check className="w-3.5 h-3.5 text-[#17161C]" />
+                                          ) : null}
+                                        </button>
+                                      )
+                                    })}
+                                  </div>
+                                  <div className="px-3.5 py-2 border-t border-[#EFEFF3] text-[11px] leading-4 text-[#8A8696]">
+                                    Times already in your hours are greyed out.
+                                  </div>
+                                </PopoverContent>
+                              </Popover>
+
+                              <span className="text-[#8A8696]">–</span>
+
+                              <Select value={newEnd} onValueChange={setNewEnd}>
+                                <SelectTrigger
+                                  aria-label="End time"
+                                  className="h-[34px] w-[108px] rounded-[8px] bg-white border-[#E2E1E7] text-[13px] font-medium text-[#17161C] shadow-none cursor-pointer"
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {validEnds.map((t) => (
+                                    <SelectItem key={t} value={t}>
+                                      {t}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+
+                              <Button
                                 type="button"
-                                className="h-[34px] px-3 rounded-[8px] bg-white border-[1.5px] border-[#17161C] text-[13px] font-semibold text-[#17161C] inline-flex items-center gap-2 cursor-pointer"
+                                size="icon"
+                                disabled={!canConfirm}
+                                onClick={() => confirmInlineAdd(item.day)}
+                                aria-label="Confirm hours"
+                                className="w-[34px] h-[34px] rounded-[8px] bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                               >
-                                <span>{newStart}</span>
-                                <ChevronDown className="w-3.5 h-3.5 text-[#5B5868]" />
-                              </button>
-                            </PopoverTrigger>
-                            <PopoverContent
-                              align="start"
-                              className="w-[205px] rounded-[12px] border-[#E5E5EA] p-0 overflow-hidden shadow-xl"
-                            >
-                              <div className="py-1 max-h-[240px] overflow-y-auto">
-                                {TIME_OPTIONS.slice(0, -1).map((slotTime) => {
-                                  const slotMins = timeToMinutes(slotTime)
-                                  const inUse = item.slots.some(
-                                    (s) =>
-                                      slotMins >= timeToMinutes(s.start) &&
-                                      slotMins < timeToMinutes(s.end),
-                                  )
-                                  const selected = slotTime === newStart
-                                  return (
-                                    <button
-                                      key={slotTime}
-                                      type="button"
-                                      disabled={inUse}
-                                      onClick={() => {
-                                        setNewStart(slotTime)
-                                        if (timeToMinutes(newEnd) <= slotMins) {
-                                          const nextIdx = TIME_OPTIONS.indexOf(slotTime) + 1
-                                          if (nextIdx < TIME_OPTIONS.length) {
-                                            setNewEnd(TIME_OPTIONS[nextIdx])
-                                          }
-                                        }
-                                        setStartMenuOpen(false)
-                                      }}
-                                      className={`w-full px-3.5 py-2 text-[13px] flex items-center justify-between ${
-                                        inUse
-                                          ? 'text-[#B8B6C2] cursor-not-allowed'
-                                          : selected
-                                            ? 'bg-[#F0EFEA] font-semibold text-[#17161C] cursor-pointer'
-                                            : 'text-[#17161C] hover:bg-[#F7F7F9] cursor-pointer'
-                                      }`}
-                                    >
-                                      <span>{slotTime}</span>
-                                      {inUse ? (
-                                        <span className="text-[11px] font-medium text-[#B8B6C2]">
-                                          In use
-                                        </span>
-                                      ) : selected ? (
-                                        <Check className="w-3.5 h-3.5 text-[#17161C]" />
-                                      ) : null}
-                                    </button>
-                                  )
-                                })}
-                              </div>
-                              <div className="px-3.5 py-2 border-t border-[#EFEFF3] text-[11px] leading-4 text-[#8A8696]">
-                                Times already in your hours are greyed out.
-                              </div>
-                            </PopoverContent>
-                          </Popover>
-
-                          <span className="text-[#8A8696]">–</span>
-
-                          <Select value={newEnd} onValueChange={setNewEnd}>
-                            <SelectTrigger
-                              aria-label="End time"
-                              className="h-[34px] w-[108px] rounded-[8px] bg-white border-[#E2E1E7] text-[13px] font-medium text-[#17161C] shadow-none cursor-pointer"
-                            >
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {TIME_OPTIONS.filter(
-                                (t) => timeToMinutes(t) > timeToMinutes(newStart),
-                              ).map((t) => (
-                                <SelectItem key={t} value={t}>
-                                  {t}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-
-                          <Button
-                            type="button"
-                            size="icon"
-                            onClick={() => confirmInlineAdd(item.day)}
-                            aria-label="Confirm hours"
-                            className="w-[34px] h-[34px] rounded-[8px] bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
-                          >
-                            <Check className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              setAddingDay(null)
-                              setStartMenuOpen(false)
-                            }}
-                            aria-label="Cancel add hours"
-                            className="w-[34px] h-[34px] rounded-[8px] bg-[#ECEBE7] text-[#5B5868] hover:bg-[#E2E0DA] cursor-pointer"
-                          >
-                            <X className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    )}
+                                <Check className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => {
+                                  setAddingDay(null)
+                                  setStartMenuOpen(false)
+                                }}
+                                aria-label="Cancel add hours"
+                                className="w-[34px] h-[34px] rounded-[8px] bg-[#ECEBE7] text-[#5B5868] hover:bg-[#E2E0DA] cursor-pointer"
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        )
+                      })()}
                   </div>
                 )
               })}
@@ -1080,7 +1163,12 @@ export function AvailabilityPricingPage() {
                 setPendingLeaveTarget(null)
                 setSwitchTabModalOpen(false)
                 if (unsavedModal === 'leave') {
-                  navigate(target)
+                  if (target === '__logout__') {
+                    logout()
+                    navigate('/')
+                  } else {
+                    navigate(target)
+                  }
                 } else {
                   setActiveTab('pricing')
                 }
@@ -1094,7 +1182,14 @@ export function AvailabilityPricingPage() {
               onClick={() => {
                 const target = pendingLeaveTarget ?? '/bookings/calls'
                 if (unsavedModal === 'leave') {
-                  triggerSave(() => navigate(target))
+                  triggerSave(() => {
+                    if (target === '__logout__') {
+                      logout()
+                      navigate('/')
+                    } else {
+                      navigate(target)
+                    }
+                  })
                 } else {
                   triggerSave(() => setActiveTab('pricing'))
                 }

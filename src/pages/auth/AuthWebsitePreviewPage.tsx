@@ -69,7 +69,14 @@ const HIGHLIGHTS = ['Yoga', 'Recipes', 'Studio', 'Q&A', 'Travel', 'Tips']
 
 export function AuthWebsitePreviewPage() {
   const navigate = useNavigate()
-  const { profile, updateProfile, applyWebsiteTheme, setIsAuthenticated } = useAuthFlow()
+  const {
+    identifier,
+    profile,
+    updateProfile,
+    applyWebsiteTheme,
+    advanceOnboardingStep,
+    setIsAuthenticated,
+  } = useAuthFlow()
 
   useEffect(() => {
     if (document.getElementById('preview-extra-fonts')) return
@@ -104,11 +111,17 @@ export function AuthWebsitePreviewPage() {
 
   const completeWithTheme = () => {
     applyWebsiteTheme(selectedColor, selectedFont)
+    advanceOnboardingStep(identifier, 'done', {
+      websiteColor: selectedColor,
+      websiteFont: selectedFont,
+      themeApplied: true,
+    })
     setIsAuthenticated(true)
     navigate('/bookings/intro')
   }
 
   const skipToDashboard = () => {
+    advanceOnboardingStep(identifier, 'done')
     setIsAuthenticated(true)
     navigate('/bookings/intro')
   }

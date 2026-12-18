@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
 export interface CallRequest {
   id: string
@@ -212,7 +212,7 @@ const INITIAL_PAST_CALLS: PastCall[] = [
   {
     id: 'past-dev',
     initial: 'D',
-    avatarUrl: '/avatars/rohan.png',
+    avatarUrl: '/avatars/ananya.png',
     fanName: 'Devika Nair',
     dateLabel: 'Mon, Oct 2 · 5:00 – 5:30 PM',
     callType: 'Video',
@@ -342,6 +342,12 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
   const [upcomingCalls, setUpcomingCalls] = useState<UpcomingCall[]>(INITIAL_UPCOMING)
   const [pastCalls] = useState<PastCall[]>(INITIAL_PAST_CALLS)
   const [declinedRequest, setDeclinedRequest] = useState<CallRequest | null>(null)
+
+  useEffect(() => {
+    if (!declinedRequest) return
+    const timer = window.setTimeout(() => setDeclinedRequest(null), 5000)
+    return () => window.clearTimeout(timer)
+  }, [declinedRequest])
   const [kabirPhase, setKabirPhase] = useState<KabirCallPhase>('scheduled')
   const [notificationMode, setNotificationMode] = useState<CallNotificationMode>('none')
 
