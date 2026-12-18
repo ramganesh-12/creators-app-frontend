@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BadgeCheck,
@@ -63,11 +63,22 @@ const COLOR_OPTIONS: Array<{
 ]
 
 const FONT_OPTIONS: WebsiteFontKey[] = ['Geist', 'Figtree', 'DM Sans', 'Urbanist']
+const PREVIEW_FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700&display=swap'
 const HIGHLIGHTS = ['Yoga', 'Recipes', 'Studio', 'Q&A', 'Travel', 'Tips']
 
 export function AuthWebsitePreviewPage() {
   const navigate = useNavigate()
   const { profile, updateProfile, applyWebsiteTheme, setIsAuthenticated } = useAuthFlow()
+
+  useEffect(() => {
+    if (document.getElementById('preview-extra-fonts')) return
+    const link = document.createElement('link')
+    link.id = 'preview-extra-fonts'
+    link.rel = 'stylesheet'
+    link.href = PREVIEW_FONTS_HREF
+    document.head.appendChild(link)
+  }, [])
 
   const [selectedColor, setSelectedColor] = useState<WebsiteColorKey>(profile.websiteColor)
   const [selectedFont, setSelectedFont] = useState<WebsiteFontKey>(profile.websiteFont)
