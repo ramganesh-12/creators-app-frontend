@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowUpRight, Calendar, Handshake } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -19,88 +18,89 @@ export function BookingsIntroPage() {
         </p>
       </header>
 
-      {/* Dark Hero Card (#141319) */}
-      <section className="mt-3.5 relative rounded-[16px] bg-[#141319] text-white px-9 py-8 overflow-hidden">
-        {/* Subtle concentric circular rings on right */}
+      {/* Dark Hero Card (#16151B) */}
+      <section className="mt-3.5 relative rounded-[16px] bg-[#16151B] text-white px-10 py-10 overflow-hidden">
+        {/* Concentric circular rings centered behind right card */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 top-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full border border-white/[0.08] flex items-center justify-center"
+          className="pointer-events-none absolute -right-4 top-1/2 -translate-y-1/2 w-[390px] h-[390px] rounded-full border border-white/[0.10] flex items-center justify-center"
         >
-          <div className="w-[300px] h-[300px] rounded-full border border-white/[0.09] flex items-center justify-center">
-            <div className="w-[190px] h-[190px] rounded-full border border-white/[0.10]" />
+          <div className="w-[274px] h-[274px] rounded-full border border-white/[0.11] flex items-center justify-center">
+            <div className="w-[162px] h-[162px] rounded-full border border-white/[0.12]" />
           </div>
         </div>
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           {/* Left Copy & CTA */}
           <div className="lg:col-span-7">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-white/55">
+            <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-white/55">
               BOOKINGS · 1:1 CALLS
             </p>
-            <h2 className="mt-2.5 text-[22px] sm:text-[24px] leading-[1.18] font-bold tracking-[-0.02em] max-w-[440px]">
-              Get paid for your time, and let brands come to you
+            <h2 className="mt-3 text-[25px] sm:text-[28px] leading-[1.15] font-bold tracking-[-0.025em]">
+              Get paid for your time,
+              <br />
+              and let brands come to you
             </h2>
-            <p className="mt-3 text-[12px] leading-[1.55] text-white/70 max-w-[440px]">
+            <p className="mt-3 text-[12px] leading-[1.55] text-white/65 max-w-[390px]">
               Fans book paid video or voice calls with you. Brands book calls to talk collabs. You
               set the hours and prices — and approve every request.
             </p>
 
-            <div className="mt-5">
+            <div className="mt-6">
               <Button
                 type="button"
                 onClick={() => navigate('/bookings/availability')}
-                className="px-4.5 h-9 rounded-[9px] bg-white text-[#17161C] text-[12px] font-semibold hover:bg-[#F3F2F6] shadow-none cursor-pointer"
+                className="px-4.5 h-[38px] rounded-[9px] bg-[#FFFFFF] text-[#17161C] text-[12px] font-semibold hover:bg-[#F3F2F6] shadow-none gap-1.5 cursor-pointer"
               >
                 <span>Set up bookings</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </Button>
-              <p className="mt-2.5 text-[10.5px] text-white/45">
+              <p className="mt-3.5 text-[10.5px] text-white/45">
                 Takes about 3 minutes. Nothing goes live until you share your link.
               </p>
             </div>
           </div>
 
           {/* Right Tilted Mock Request Card + Straight White Brand Pill */}
-          <div className="lg:col-span-5 flex flex-col items-center lg:items-end lg:pr-4 gap-3.5">
-            <div className="w-full max-w-[228px] rounded-[11px] bg-white text-[#17161C] p-2.5 shadow-2xl rotate-[2.5deg]">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Avatar className="w-6.5 h-6.5 shrink-0">
-                    <AvatarImage
-                      src="/avatars/priya.png"
-                      alt="Priya Sharma"
-                      className="object-cover"
-                    />
-                    <AvatarFallback>P</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="text-[10.5px] font-semibold text-[#17161C]">Priya Sharma</p>
-                    <p className="text-[9px] text-[#686475]">Video · 30 min · Thu 4:00 PM</p>
+          <div className="lg:col-span-5 flex flex-col items-center lg:items-end lg:pr-10 gap-3.5">
+            <div className="w-full max-w-[218px] rounded-[12px] bg-[#FFFFFF] text-[#17161C] p-3 shadow-[0_14px_32px_rgba(0,0,0,0.38)] rotate-[2.5deg]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-6 h-6 rounded-full bg-[#F1F0F4] text-[#17161C] text-[9px] font-semibold flex items-center justify-center shrink-0">
+                    P
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[10.5px] font-semibold text-[#17161C] leading-tight">
+                      Priya Sharma
+                    </p>
+                    <p className="mt-0.5 text-[8.5px] text-[#686475] whitespace-nowrap">
+                      Video · 30 min · Thu 4:00 PM
+                    </p>
                   </div>
                 </div>
-                <span className="text-[10.5px] font-semibold text-[#17161C]">₹1,500</span>
+                <span className="text-[10.5px] font-semibold text-[#17161C] shrink-0">₹1,500</span>
               </div>
 
-              <div className="mt-2 grid grid-cols-2 gap-1.5">
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => navigate('/bookings/calls')}
-                  className="h-6.5 rounded-[6px] bg-white border-[#E2E1E7] text-[10px] font-semibold text-[#17161C] hover:bg-[#F7F7F9] shadow-none cursor-pointer"
+                  className="h-[30px] rounded-[7px] bg-[#FFFFFF] border-[#DFDEE5] text-[10.5px] font-semibold text-[#17161C] hover:bg-[#F7F7F9] shadow-none cursor-pointer"
                 >
                   Decline
                 </Button>
                 <Button
                   type="button"
                   onClick={() => navigate('/bookings/calls')}
-                  className="h-6.5 rounded-[6px] bg-[var(--brand-accent)] text-white text-[10px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
+                  className="h-[30px] rounded-[7px] bg-[var(--brand-accent)] text-white text-[10.5px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
                 >
                   Accept
                 </Button>
               </div>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-[#17161C] text-[9.5px] font-semibold shadow-lg mr-3">
+            <div className="relative z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFFFF] text-[#17161C] text-[9.5px] font-semibold shadow-[0_8px_20px_rgba(0,0,0,0.32)] mr-1">
               <Handshake className="w-2.5 h-2.5 text-[#3F3D4B]" strokeWidth={1.8} />
               <span>Nike wants a collab call</span>
             </div>

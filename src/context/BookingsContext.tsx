@@ -47,12 +47,57 @@ export interface DayAvailability {
   ranges: TimeRange[]
 }
 
+export interface TimeSlot {
+  id: string
+  start: string
+  end: string
+}
+
+export interface WeekDaySchedule {
+  day: string
+  short: string
+  enabled: boolean
+  slots: TimeSlot[]
+}
+
+export interface UnavailableRangeItem {
+  id: string
+  dateLabel: string
+  note: string
+  dateKeys: string[]
+}
+
+export interface PastCall {
+  id: string
+  initial: string
+  avatarUrl: string
+  fanName: string
+  dateLabel: string
+  callType: 'Video' | 'Voice'
+  durationMins: number
+  price: string
+  status: 'Completed' | 'Refunded'
+}
+
+export interface BookingRulesState {
+  breakBetween: string
+  noticeBefore: string
+  bookUpTo: string
+}
+
+export interface PricingState {
+  video30Price: string
+  voice15Price: string
+}
+
 export type KabirCallPhase = 'scheduled' | 'join_window' | 'live'
-export type CallNotificationMode = 'none' | 'upcoming_10m' | 'call_started'
+export type CallNotificationMode =
+  'none' | 'upcoming_30m' | 'upcoming_10m' | 'call_started' | 'creator_late'
 
 interface BookingsContextValue {
   requests: CallRequest[]
   upcomingCalls: UpcomingCall[]
+  pastCalls: PastCall[]
   declinedRequest: CallRequest | null
   acceptRequest: (id: string) => void
   declineRequest: (id: string, reason: string, note: string, sendLink: boolean) => void
@@ -69,6 +114,16 @@ interface BookingsContextValue {
   unavailableDates: string[]
   addUnavailableDate: (date: string) => void
   removeUnavailableDate: (date: string) => void
+  savedWeek: WeekDaySchedule[]
+  setSavedWeek: React.Dispatch<React.SetStateAction<WeekDaySchedule[]>>
+  savedTimezone: string
+  setSavedTimezone: (tz: string) => void
+  savedUnavailableRanges: UnavailableRangeItem[]
+  setSavedUnavailableRanges: React.Dispatch<React.SetStateAction<UnavailableRangeItem[]>>
+  savedBookingRules: BookingRulesState
+  setSavedBookingRules: (rules: BookingRulesState) => void
+  savedPricing: PricingState
+  setSavedPricing: (pricing: PricingState) => void
   hasUnsavedChanges: boolean
   setHasUnsavedChanges: (dirty: boolean) => void
   pendingLeaveTarget: string | null
@@ -153,6 +208,123 @@ const INITIAL_UPCOMING: UpcomingCall[] = [
   },
 ]
 
+const INITIAL_PAST_CALLS: PastCall[] = [
+  {
+    id: 'past-dev',
+    initial: 'D',
+    avatarUrl: '/avatars/rohan.png',
+    fanName: 'Devika Nair',
+    dateLabel: 'Mon, Oct 2 · 5:00 – 5:30 PM',
+    callType: 'Video',
+    durationMins: 30,
+    price: '₹1,500',
+    status: 'Completed',
+  },
+  {
+    id: 'past-arjun',
+    initial: 'A',
+    avatarUrl: '/avatars/kabir.png',
+    fanName: 'Arjun Verma',
+    dateLabel: 'Sat, Sep 30 · 11:30 – 11:45 AM',
+    callType: 'Voice',
+    durationMins: 15,
+    price: '₹800',
+    status: 'Completed',
+  },
+]
+
+const INITIAL_WEEK_SCHEDULE: WeekDaySchedule[] = [
+  {
+    day: 'Monday',
+    short: 'Mon',
+    enabled: true,
+    slots: [
+      { id: 'mon-1', start: '10:00 AM', end: '1:00 PM' },
+      { id: 'mon-2', start: '3:00 PM', end: '6:00 PM' },
+    ],
+  },
+  {
+    day: 'Tuesday',
+    short: 'Tue',
+    enabled: true,
+    slots: [
+      { id: 'tue-1', start: '10:00 AM', end: '1:00 PM' },
+      { id: 'tue-2', start: '2:00 PM', end: '6:00 PM' },
+    ],
+  },
+  {
+    day: 'Wednesday',
+    short: 'Wed',
+    enabled: true,
+    slots: [{ id: 'wed-1', start: '10:00 AM', end: '6:00 PM' }],
+  },
+  {
+    day: 'Thursday',
+    short: 'Thu',
+    enabled: true,
+    slots: [
+      { id: 'thu-1', start: '11:00 AM', end: '1:00 PM' },
+      { id: 'thu-2', start: '2:00 PM', end: '6:00 PM' },
+    ],
+  },
+  {
+    day: 'Friday',
+    short: 'Fri',
+    enabled: true,
+    slots: [{ id: 'fri-1', start: '10:00 AM', end: '4:00 PM' }],
+  },
+  {
+    day: 'Saturday',
+    short: 'Sat',
+    enabled: true,
+    slots: [{ id: 'sat-1', start: '11:00 AM', end: '2:00 PM' }],
+  },
+  {
+    day: 'Sunday',
+    short: 'Sun',
+    enabled: false,
+    slots: [],
+  },
+]
+
+function toDateKey(d: Date) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function buildInitialUnavailableRanges(): UnavailableRangeItem[] {
+  const now = new Date()
+  const d1 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  const d2 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2)
+  const d3 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3)
+  const m1 = d1.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()
+  const m3 = d3.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()
+  const dateLabel =
+    m1 === m3
+      ? `${m1} ${d1.getDate()}–${d3.getDate()}`
+      : `${m1} ${d1.getDate()}–${m3} ${d3.getDate()}`
+
+  return [
+    {
+      id: 'initial-travelling',
+      dateLabel,
+      note: 'Travelling',
+      dateKeys: [toDateKey(d1), toDateKey(d2), toDateKey(d3)],
+    },
+  ]
+}
+
+function parseDateTag(dateTimeLabel: string): { top: string; bottom: string } {
+  // Expected format: "Thu, Oct 8 · 4:00 – 4:30 PM" or "Fri, Oct 9 · 11:00 – 11:15 AM"
+  const match = dateTimeLabel.match(/^([A-Za-z]{3}),\s+[A-Za-z]+\s+(\d{1,2})/)
+  if (match) {
+    return { top: match[1].toUpperCase(), bottom: match[2] }
+  }
+  return { top: 'THU', bottom: '8' }
+}
+
 const INITIAL_AVAILABILITY: DayAvailability[] = [
   { day: 'Mon', enabled: true, ranges: [{ id: 'mon-1', start: '09:00', end: '17:00' }] },
   { day: 'Tue', enabled: true, ranges: [{ id: 'tue-1', start: '09:00', end: '17:00' }] },
@@ -168,18 +340,34 @@ const BookingsContext = createContext<BookingsContextValue | null>(null)
 export function BookingsProvider({ children }: { children: ReactNode }) {
   const [requests, setRequests] = useState<CallRequest[]>(INITIAL_REQUESTS)
   const [upcomingCalls, setUpcomingCalls] = useState<UpcomingCall[]>(INITIAL_UPCOMING)
+  const [pastCalls] = useState<PastCall[]>(INITIAL_PAST_CALLS)
   const [declinedRequest, setDeclinedRequest] = useState<CallRequest | null>(null)
   const [kabirPhase, setKabirPhase] = useState<KabirCallPhase>('scheduled')
   const [notificationMode, setNotificationMode] = useState<CallNotificationMode>('none')
 
   const [availability, setAvailability] = useState<DayAvailability[]>(INITIAL_AVAILABILITY)
   const [unavailableDates, setUnavailableDates] = useState<string[]>([])
+  const [savedWeek, setSavedWeek] = useState<WeekDaySchedule[]>(INITIAL_WEEK_SCHEDULE)
+  const [savedTimezone, setSavedTimezone] = useState('Asia/Kolkata (IST)')
+  const [savedUnavailableRanges, setSavedUnavailableRanges] = useState<UnavailableRangeItem[]>(() =>
+    buildInitialUnavailableRanges(),
+  )
+  const [savedBookingRules, setSavedBookingRules] = useState<BookingRulesState>({
+    breakBetween: '15 min',
+    noticeBefore: '24 hours',
+    bookUpTo: '30 days ahead',
+  })
+  const [savedPricing, setSavedPricing] = useState<PricingState>({
+    video30Price: '1500',
+    voice15Price: '800',
+  })
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [pendingLeaveTarget, setPendingLeaveTarget] = useState<string | null>(null)
 
   const acceptRequest = (id: string) => {
     const req = requests.find((r) => r.id === id)
     if (!req) return
+    const { top, bottom } = parseDateTag(req.dateTimeLabel)
     setRequests((prev) => prev.filter((r) => r.id !== id))
     setUpcomingCalls((prev) => [
       ...prev,
@@ -188,8 +376,8 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
         initial: req.initial,
         avatarUrl: req.avatarUrl,
         fanName: req.fanName,
-        dateTagTop: 'THU',
-        dateTagBottom: '8',
+        dateTagTop: top,
+        dateTagBottom: bottom,
         timeRange: req.dateTimeLabel.split('·')[1]?.trim() || '4:00 – 4:30 PM',
         callType: req.callType,
         durationMins: req.durationMins,
@@ -241,6 +429,7 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
       value={{
         requests,
         upcomingCalls,
+        pastCalls,
         declinedRequest,
         acceptRequest,
         declineRequest,
@@ -257,6 +446,16 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
         unavailableDates,
         addUnavailableDate,
         removeUnavailableDate,
+        savedWeek,
+        setSavedWeek,
+        savedTimezone,
+        setSavedTimezone,
+        savedUnavailableRanges,
+        setSavedUnavailableRanges,
+        savedBookingRules,
+        setSavedBookingRules,
+        savedPricing,
+        setSavedPricing,
         hasUnsavedChanges,
         setHasUnsavedChanges,
         pendingLeaveTarget,

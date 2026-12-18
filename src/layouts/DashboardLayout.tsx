@@ -36,6 +36,13 @@ export function DashboardLayout() {
   const navigate = useNavigate()
 
   const [demoOpen, setDemoOpen] = useState(false)
+  const [reminderToast, setReminderToast] = useState(false)
+
+  useEffect(() => {
+    if (!reminderToast) return
+    const timer = window.setTimeout(() => setReminderToast(false), 3500)
+    return () => window.clearTimeout(timer)
+  }, [reminderToast])
 
   const slug = profile.username || 'aanya'
   const isHomeRoute = location.pathname === '/bookings/home'
@@ -235,6 +242,65 @@ export function DashboardLayout() {
         <Outlet />
       </main>
 
+      {/* Any page — Upcoming call notification (30 min before) */}
+      {notificationMode === 'upcoming_30m' && (
+        <div
+          role="status"
+          className="fixed top-4 right-5 z-50 w-[356px] rounded-[14px] bg-white border border-[#E6E5EB] shadow-[0_16px_44px_-10px_rgba(20,19,25,0.18)] p-3.5"
+        >
+          <div className="flex items-start gap-2.5">
+            <Avatar className="w-8 h-8 shrink-0 mt-0.5">
+              <AvatarImage src="/avatars/kabir.png" alt="Kabir Singh" className="object-cover" />
+              <AvatarFallback>K</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#636070]">
+                  STARTS IN 30 MIN
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setNotificationMode('none')}
+                  aria-label="Close notification"
+                  className="text-[#636070] hover:text-[#17161C] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="mt-0.5 text-[13px] leading-5 font-semibold text-[#17161C]">
+                Your call with Kabir starts in 30 min
+              </p>
+              <p className="mt-0.5 text-[11.5px] text-[#686475]">Kabir Singh · Video · 30 min</p>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setNotificationMode('none')
+                setReminderToast(true)
+              }}
+              className="h-8 rounded-[8px] bg-white border-[#E2E1E7] text-[12px] font-semibold text-[#17161C] hover:bg-[#F7F7F9] shadow-none cursor-pointer"
+            >
+              Remind me in 5 min
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setKabirPhase('scheduled')
+                setNotificationMode('none')
+                navigate('/bookings/calls')
+              }}
+              className="h-8 rounded-[8px] bg-[var(--brand-accent)] text-white text-[12px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
+            >
+              <span>View call</span>
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* C51: Any page — Upcoming call notification (10 min before) with full-width 2-col actions */}
       {notificationMode === 'upcoming_10m' && (
         <div
@@ -248,14 +314,14 @@ export function DashboardLayout() {
             </Avatar>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#8A8696]">
+                <span className="text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#636070]">
                   STARTS IN 10 MIN
                 </span>
                 <button
                   type="button"
                   onClick={() => setNotificationMode('none')}
                   aria-label="Close notification"
-                  className="text-[#8A8696] hover:text-[#17161C] cursor-pointer"
+                  className="text-[#636070] hover:text-[#17161C] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -271,7 +337,10 @@ export function DashboardLayout() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setNotificationMode('none')}
+              onClick={() => {
+                setNotificationMode('none')
+                setReminderToast(true)
+              }}
               className="h-8 rounded-[8px] bg-white border-[#E2E1E7] text-[12px] font-semibold text-[#17161C] hover:bg-[#F7F7F9] shadow-none cursor-pointer"
             >
               Remind me in 5 min
@@ -313,7 +382,7 @@ export function DashboardLayout() {
                   type="button"
                   onClick={() => setNotificationMode('none')}
                   aria-label="Close notification"
-                  className="text-[#8A8696] hover:text-[#17161C] cursor-pointer"
+                  className="text-[#636070] hover:text-[#17161C] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -348,6 +417,77 @@ export function DashboardLayout() {
               <span>Join now</span>
             </Button>
           </div>
+        </div>
+      )}
+
+      {/* Any page — Creator is late (ongoing live session) notification */}
+      {notificationMode === 'creator_late' && (
+        <div
+          role="alert"
+          className="fixed top-4 right-5 z-50 w-[356px] rounded-[14px] bg-white border border-[#F5C2C0] shadow-[0_16px_44px_-10px_rgba(20,19,25,0.20)] p-3.5"
+        >
+          <div className="flex items-start gap-2.5">
+            <Avatar className="w-8 h-8 shrink-0 mt-0.5">
+              <AvatarImage src="/avatars/kabir.png" alt="Kabir Singh" className="object-cover" />
+              <AvatarFallback>K</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#DC443A]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#DC443A]" />
+                  STARTED 2 MIN AGO
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setNotificationMode('none')}
+                  aria-label="Close notification"
+                  className="text-[#636070] hover:text-[#17161C] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="mt-0.5 text-[13px] leading-5 font-semibold text-[#17161C]">
+                You&apos;re late — Kabir is waiting in the call
+              </p>
+              <p className="mt-0.5 text-[11.5px] text-[#686475]">
+                Ongoing live session · Video · 30 min
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setNotificationMode('none')}
+              className="h-8 rounded-[8px] bg-white border-[#E2E1E7] text-[12px] font-semibold text-[#17161C] hover:bg-[#F7F7F9] shadow-none cursor-pointer"
+            >
+              Dismiss
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                setKabirPhase('live')
+                setNotificationMode('none')
+                navigate('/bookings/calls')
+              }}
+              className="h-8 rounded-[8px] bg-[#DC443A] text-white text-[12px] font-semibold hover:bg-[#C6362D] shadow-none cursor-pointer"
+            >
+              <Video className="w-3.5 h-3.5" />
+              <span>Join now</span>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {reminderToast && (
+        <div
+          role="status"
+          onClick={() => setReminderToast(false)}
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-[10px] bg-[#17161C] text-white text-[12.5px] font-medium whitespace-nowrap shadow-[0_10px_28px_rgba(23,22,28,0.22),0_4px_10px_rgba(23,22,28,0.12)] cursor-pointer"
+        >
+          Reminder set · We&apos;ll notify you 5 min before the call
         </div>
       )}
 
@@ -430,20 +570,34 @@ export function DashboardLayout() {
                 Reset calls
               </button>
             </div>
-            <div className="pt-1 border-t border-white/10 flex gap-1.5">
+            <div className="pt-1 border-t border-white/10 grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setNotificationMode('upcoming_30m')}
+                className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
+              >
+                30m alert
+              </button>
               <button
                 type="button"
                 onClick={() => setNotificationMode('upcoming_10m')}
-                className="flex-1 px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
+                className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
               >
                 C51 · 10m
               </button>
               <button
                 type="button"
                 onClick={() => setNotificationMode('call_started')}
-                className="flex-1 px-2 py-1.5 rounded-lg bg-[#DC443A]/85 hover:bg-[#DC443A] cursor-pointer"
+                className="px-2 py-1.5 rounded-lg bg-[#DC443A]/85 hover:bg-[#DC443A] cursor-pointer"
               >
                 C51b · Live
+              </button>
+              <button
+                type="button"
+                onClick={() => setNotificationMode('creator_late')}
+                className="px-2 py-1.5 rounded-lg bg-[#DC443A]/85 hover:bg-[#DC443A] cursor-pointer"
+              >
+                Late alert
               </button>
             </div>
           </div>

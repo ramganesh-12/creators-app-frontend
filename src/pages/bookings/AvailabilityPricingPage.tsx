@@ -32,8 +32,12 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { type UnavailableRangeItem } from '../../components/bookings/UnavailableDaysModal'
-import { useBookings } from '../../context/BookingsContext'
+import {
+  useBookings,
+  type TimeSlot,
+  type UnavailableRangeItem,
+  type WeekDaySchedule,
+} from '../../context/BookingsContext'
 
 const loadUnavailableDaysModal = () =>
   import('../../components/bookings/UnavailableDaysModal').then((m) => ({
@@ -42,79 +46,16 @@ const loadUnavailableDaysModal = () =>
 
 const UnavailableDaysModal = lazy(loadUnavailableDaysModal)
 
-function toDateKey(d: Date) {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+function timeToMinutes(label: string): number {
+  const match = label.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i)
+  if (!match) return 0
+  let hours = Number(match[1])
+  const mins = Number(match[2])
+  const period = match[3].toUpperCase()
+  if (period === 'PM' && hours !== 12) hours += 12
+  if (period === 'AM' && hours === 12) hours = 0
+  return hours * 60 + mins
 }
-
-interface TimeSlot {
-  id: string
-  start: string
-  end: string
-}
-
-interface WeekDaySchedule {
-  day: string
-  short: string
-  enabled: boolean
-  slots: TimeSlot[]
-}
-
-const INITIAL_WEEK: WeekDaySchedule[] = [
-  {
-    day: 'Monday',
-    short: 'Mon',
-    enabled: true,
-    slots: [
-      { id: 'mon-1', start: '10:00 AM', end: '1:00 PM' },
-      { id: 'mon-2', start: '3:00 PM', end: '6:00 PM' },
-    ],
-  },
-  {
-    day: 'Tuesday',
-    short: 'Tue',
-    enabled: true,
-    slots: [
-      { id: 'tue-1', start: '10:00 AM', end: '1:00 PM' },
-      { id: 'tue-2', start: '2:00 PM', end: '6:00 PM' },
-    ],
-  },
-  {
-    day: 'Wednesday',
-    short: 'Wed',
-    enabled: true,
-    slots: [{ id: 'wed-1', start: '10:00 AM', end: '6:00 PM' }],
-  },
-  {
-    day: 'Thursday',
-    short: 'Thu',
-    enabled: true,
-    slots: [
-      { id: 'thu-1', start: '11:00 AM', end: '1:00 PM' },
-      { id: 'thu-2', start: '2:00 PM', end: '6:00 PM' },
-    ],
-  },
-  {
-    day: 'Friday',
-    short: 'Fri',
-    enabled: true,
-    slots: [{ id: 'fri-1', start: '10:00 AM', end: '4:00 PM' }],
-  },
-  {
-    day: 'Saturday',
-    short: 'Sat',
-    enabled: true,
-    slots: [{ id: 'sat-1', start: '11:00 AM', end: '2:00 PM' }],
-  },
-  {
-    day: 'Sunday',
-    short: 'Sun',
-    enabled: false,
-    slots: [],
-  },
-]
 
 const TIME_OPTIONS = [
   '9:00 AM',
@@ -153,31 +94,19 @@ function slotsSignature(day: WeekDaySchedule) {
   return day.slots.map((s) => `${s.start}-${s.end}`).join('|')
 }
 
-function buildInitialUnavailable(): UnavailableRangeItem[] {
-  const now = new Date()
-  const d1 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-  const d2 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2)
-  const d3 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3)
-  const m1 = d1.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()
-  const m3 = d3.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()
-  const dateLabel =
-    m1 === m3
-      ? `${m1} ${d1.getDate()}–${d3.getDate()}`
-      : `${m1} ${d1.getDate()}–${m3} ${d3.getDate()}`
-
-  return [
-    {
-      id: 'initial-travelling',
-      dateLabel,
-      note: 'Travelling',
-      dateKeys: [toDateKey(d1), toDateKey(d2), toDateKey(d3)],
-    },
-  ]
-}
-
 export function AvailabilityPricingPage() {
   const navigate = useNavigate()
   const {
+    savedWeek,
+    setSavedWeek,
+    savedTimezone,
+    setSavedTimezone,
+    savedUnavailableRanges,
+    setSavedUnavailableRanges,
+    savedBookingRules,
+    setSavedBookingRules,
+    savedPricing,
+    setSavedPricing,
     hasUnsavedChanges: isDirty,
     setHasUnsavedChanges: setIsDirty,
     pendingLeaveTarget,
@@ -185,13 +114,12 @@ export function AvailabilityPricingPage() {
   } = useBookings()
 
   const [activeTab, setActiveTab] = useState<'availability' | 'pricing'>('availability')
-  const [timezone, setTimezone] = useState('Asia/Kolkata (IST)')
-  const [week, setWeek] = useState<WeekDaySchedule[]>(INITIAL_WEEK)
+  const [timezone, setTimezone] = useState(savedTimezone)
+  const [week, setWeek] = useState<WeekDaySchedule[]>(savedWeek)
 
   // Unavailable days (C5 / C27)
-  const [unavailableList, setUnavailableList] = useState<UnavailableRangeItem[]>(() =>
-    buildInitialUnavailable(),
-  )
+  const [unavailableList, setUnavailableList] =
+    useState<UnavailableRangeItem[]>(savedUnavailableRanges)
   const [showUnavailableModal, setShowUnavailableModal] = useState(false)
 
   useEffect(() => {
@@ -199,9 +127,9 @@ export function AvailabilityPricingPage() {
   }, [])
 
   // Booking rules
-  const [breakBetween, setBreakBetween] = useState('15 min')
-  const [noticeBefore, setNoticeBefore] = useState('24 hours')
-  const [bookUpTo, setBookUpTo] = useState('30 days ahead')
+  const [breakBetween, setBreakBetween] = useState(savedBookingRules.breakBetween)
+  const [noticeBefore, setNoticeBefore] = useState(savedBookingRules.noticeBefore)
+  const [bookUpTo, setBookUpTo] = useState(savedBookingRules.bookUpTo)
 
   // Inline + Add hours (C25)
   const [addingDay, setAddingDay] = useState<string | null>(null)
@@ -216,6 +144,12 @@ export function AvailabilityPricingPage() {
   // Save & dirty states (C40 / C40b / C41 / C42)
   const [isSaving, setIsSaving] = useState(false)
   const [showSavedToast, setShowSavedToast] = useState(false)
+
+  useEffect(() => {
+    if (!showSavedToast) return
+    const timer = window.setTimeout(() => setShowSavedToast(false), 4500)
+    return () => window.clearTimeout(timer)
+  }, [showSavedToast])
   const [switchTabModalOpen, setSwitchTabModalOpen] = useState(false)
   const [copiedBookingLink, setCopiedBookingLink] = useState(false)
 
@@ -241,8 +175,20 @@ export function AvailabilityPricingPage() {
   }, [setPendingLeaveTarget])
 
   // Pricing tab state
-  const [video30Price, setVideo30Price] = useState('1500')
-  const [voice15Price, setVoice15Price] = useState('800')
+  const [video30Price, setVideo30Price] = useState(savedPricing.video30Price)
+  const [voice15Price, setVoice15Price] = useState(savedPricing.voice15Price)
+
+  const revertToSaved = () => {
+    setWeek(savedWeek)
+    setTimezone(savedTimezone)
+    setUnavailableList(savedUnavailableRanges)
+    setBreakBetween(savedBookingRules.breakBetween)
+    setNoticeBefore(savedBookingRules.noticeBefore)
+    setBookUpTo(savedBookingRules.bookUpTo)
+    setVideo30Price(savedPricing.video30Price)
+    setVoice15Price(savedPricing.voice15Price)
+    setIsDirty(false)
+  }
 
   const markDirty = () => {
     setIsDirty(true)
@@ -297,6 +243,7 @@ export function AvailabilityPricingPage() {
   }
 
   const confirmInlineAdd = (dayName: string) => {
+    if (timeToMinutes(newEnd) <= timeToMinutes(newStart)) return
     setWeek((prev) =>
       prev.map((d) =>
         d.day === dayName
@@ -371,6 +318,11 @@ export function AvailabilityPricingPage() {
     setPendingLeaveTarget(null)
     setSwitchTabModalOpen(false)
     window.setTimeout(() => {
+      setSavedWeek(week)
+      setSavedTimezone(timezone)
+      setSavedUnavailableRanges(unavailableList)
+      setSavedBookingRules({ breakBetween, noticeBefore, bookUpTo })
+      setSavedPricing({ video30Price, voice15Price })
       setIsSaving(false)
       setIsDirty(false)
       setShowSavedToast(true)
@@ -710,18 +662,14 @@ export function AvailabilityPricingPage() {
                               align="start"
                               className="w-[205px] rounded-[12px] border-[#E5E5EA] p-0 overflow-hidden shadow-xl"
                             >
-                              <div className="py-1">
-                                {[
-                                  '6:00 PM',
-                                  '6:30 PM',
-                                  '7:00 PM',
-                                  '7:30 PM',
-                                  '8:00 PM',
-                                  '8:30 PM',
-                                ].map((slotTime) => {
-                                  const inUse =
-                                    slotTime === '6:00 PM' &&
-                                    item.slots.some((s) => s.end === '6:00 PM')
+                              <div className="py-1 max-h-[240px] overflow-y-auto">
+                                {TIME_OPTIONS.slice(0, -1).map((slotTime) => {
+                                  const slotMins = timeToMinutes(slotTime)
+                                  const inUse = item.slots.some(
+                                    (s) =>
+                                      slotMins >= timeToMinutes(s.start) &&
+                                      slotMins < timeToMinutes(s.end),
+                                  )
                                   const selected = slotTime === newStart
                                   return (
                                     <button
@@ -730,6 +678,12 @@ export function AvailabilityPricingPage() {
                                       disabled={inUse}
                                       onClick={() => {
                                         setNewStart(slotTime)
+                                        if (timeToMinutes(newEnd) <= slotMins) {
+                                          const nextIdx = TIME_OPTIONS.indexOf(slotTime) + 1
+                                          if (nextIdx < TIME_OPTIONS.length) {
+                                            setNewEnd(TIME_OPTIONS[nextIdx])
+                                          }
+                                        }
                                         setStartMenuOpen(false)
                                       }}
                                       className={`w-full px-3.5 py-2 text-[13px] flex items-center justify-between ${
@@ -768,7 +722,9 @@ export function AvailabilityPricingPage() {
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              {TIME_OPTIONS.map((t) => (
+                              {TIME_OPTIONS.filter(
+                                (t) => timeToMinutes(t) > timeToMinutes(newStart),
+                              ).map((t) => (
                                 <SelectItem key={t} value={t}>
                                   {t}
                                 </SelectItem>
@@ -829,7 +785,9 @@ export function AvailabilityPricingPage() {
 
               <div className="mt-3.5 space-y-2">
                 {unavailableList.map((u) => {
-                  const [monthPart, dayPart] = u.dateLabel.split(' ')
+                  const firstSpace = u.dateLabel.indexOf(' ')
+                  const monthPart = firstSpace > -1 ? u.dateLabel.slice(0, firstSpace) : u.dateLabel
+                  const dayPart = firstSpace > -1 ? u.dateLabel.slice(firstSpace + 1) : ''
                   return (
                     <div
                       key={u.id}
@@ -961,6 +919,7 @@ export function AvailabilityPricingPage() {
                   setBreakBetween('15 min')
                   setNoticeBefore('24 hours')
                   setBookUpTo('30 days ahead')
+                  markDirty()
                 }}
                 className="mt-3.5 text-[12px] font-semibold text-[#2B2836] hover:opacity-75 cursor-pointer"
               >
@@ -1003,7 +962,10 @@ export function AvailabilityPricingPage() {
               <Input
                 type="number"
                 value={video30Price}
-                onChange={(e) => setVideo30Price(e.target.value)}
+                onChange={(e) => {
+                  setVideo30Price(e.target.value)
+                  markDirty()
+                }}
                 className="w-full h-10 px-3 rounded-[9px] border-[#E2E1E7] text-[13px] font-semibold text-[#17161C] shadow-none"
               />
             </div>
@@ -1014,7 +976,10 @@ export function AvailabilityPricingPage() {
               <Input
                 type="number"
                 value={voice15Price}
-                onChange={(e) => setVoice15Price(e.target.value)}
+                onChange={(e) => {
+                  setVoice15Price(e.target.value)
+                  markDirty()
+                }}
                 className="w-full h-10 px-3 rounded-[9px] border-[#E2E1E7] text-[13px] font-semibold text-[#17161C] shadow-none"
               />
             </div>
@@ -1072,18 +1037,11 @@ export function AvailabilityPricingPage() {
       {showSavedToast && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-[11px] bg-[#1F9D55] text-white text-[12.5px] font-medium shadow-[0_12px_28px_-6px_rgba(31,157,85,0.45)]"
+          onClick={() => setShowSavedToast(false)}
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-[10px] bg-[#248A5A] text-white text-[12.5px] font-medium whitespace-nowrap shadow-[0_10px_28px_rgba(23,22,28,0.22),0_4px_10px_rgba(23,22,28,0.12)] cursor-pointer"
         >
-          <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+          <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
           <span>Availability saved · Your booked calls stay as they are</span>
-          <button
-            type="button"
-            onClick={() => setShowSavedToast(false)}
-            aria-label="Close saved toast"
-            className="ml-1 text-white/80 hover:text-white cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
         </div>
       )}
 
@@ -1118,7 +1076,7 @@ export function AvailabilityPricingPage() {
               variant="outline"
               onClick={() => {
                 const target = pendingLeaveTarget ?? '/bookings/calls'
-                setIsDirty(false)
+                revertToSaved()
                 setPendingLeaveTarget(null)
                 setSwitchTabModalOpen(false)
                 if (unsavedModal === 'leave') {

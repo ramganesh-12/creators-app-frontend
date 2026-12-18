@@ -34,7 +34,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
-import { useBookings, type CallRequest } from '../../context/BookingsContext'
+import { useBookings, type CallRequest, type UpcomingCall } from '../../context/BookingsContext'
 
 const DECLINE_REASONS = [
   "I'm not available then",
@@ -55,6 +55,7 @@ export function CallsLandingPage() {
   const {
     requests,
     upcomingCalls,
+    pastCalls,
     declinedRequest,
     acceptRequest,
     declineRequest,
@@ -65,11 +66,18 @@ export function CallsLandingPage() {
   } = useBookings()
 
   const [selectedRequest, setSelectedRequest] = useState<CallRequest | null>(null)
+  const [selectedUpcoming, setSelectedUpcoming] = useState<UpcomingCall | null>(null)
+  const [showPastCalls, setShowPastCalls] = useState(false)
+  const [showCancelAllConfirm, setShowCancelAllConfirm] = useState(false)
+  const [activeLobbyCall, setActiveLobbyCall] = useState<UpcomingCall | null>(null)
   const [declineTarget, setDeclineTarget] = useState<CallRequest | null>(null)
   const [declineReason, setDeclineReason] = useState(DECLINE_REASONS[0])
   const [declineNote, setDeclineNote] = useState('')
   const [sendBookingLink, setSendBookingLink] = useState(true)
   const [showCancelAll, setShowCancelAll] = useState(false)
+
+  const nextCall = upcomingCalls[0] ?? null
+  const nextIsKabir = nextCall?.id === 'up-kabir'
 
   const openDeclineModal = (req: CallRequest) => {
     setSelectedRequest(null)
@@ -147,6 +155,7 @@ export function CallsLandingPage() {
             <div className="flex justify-end mb-2.5">
               <button
                 type="button"
+                onClick={() => setShowPastCalls(true)}
                 className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#2B2836] hover:opacity-75 cursor-pointer"
               >
                 <span>Past calls</span>
@@ -361,6 +370,7 @@ export function CallsLandingPage() {
                             </span>
                             <Button
                               type="button"
+                              onClick={() => setActiveLobbyCall(call)}
                               className="px-3.5 h-8 rounded-[8px] bg-[var(--brand-accent)] text-white text-[12px] font-medium hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
                             >
                               <Video className="w-3 h-3" />
@@ -378,6 +388,7 @@ export function CallsLandingPage() {
                             <Button
                               type="button"
                               variant="destructive"
+                              onClick={() => setActiveLobbyCall(call)}
                               className="px-3.5 h-8 rounded-[8px] bg-[#DC443A] text-white text-[12px] font-medium hover:bg-[#C6362D] shadow-none cursor-pointer"
                             >
                               <Video className="w-3 h-3" />
@@ -390,6 +401,7 @@ export function CallsLandingPage() {
                           <Button
                             type="button"
                             variant="outline"
+                            onClick={() => setSelectedUpcoming(call)}
                             className="px-3 h-7.5 rounded-[8px] bg-white border-[#E2E1E7] text-[11.5px] font-medium text-[#17161C] hover:bg-[#F7F7F9] shadow-none cursor-pointer"
                           >
                             Details
@@ -419,10 +431,7 @@ export function CallsLandingPage() {
                 <Button
                   type="button"
                   variant="destructive"
-                  onClick={() => {
-                    cancelAllUpcoming()
-                    setShowCancelAll(false)
-                  }}
+                  onClick={() => setShowCancelAllConfirm(true)}
                   className="px-5 h-10 rounded-[10px] bg-[#E5484D] text-white text-[12.5px] font-semibold hover:bg-[#D13B40] shadow-xs cursor-pointer"
                 >
                   Cancel all upcoming calls
@@ -434,84 +443,112 @@ export function CallsLandingPage() {
 
         {/* Right 4 cols: Next Call Dark Card + AI Summary Card */}
         <aside className="lg:col-span-4 space-y-3.5 lg:pt-7">
-          <div className="rounded-[14px] bg-[#141319] text-white p-4">
-            <div className="flex items-center justify-between gap-2">
-              {kabirPhase === 'live' ? (
-                <>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/12 text-white/90 text-[10.5px] font-medium">
-                    Live now
-                  </span>
-                  <span className="text-[11px] text-white/65">Started 2 min ago</span>
-                </>
-              ) : (
-                <>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/12 text-white/90 text-[10.5px] font-medium">
-                    Next call
-                  </span>
-                  <span className="text-[11px] font-medium text-white/80">
-                    {kabirPhase === 'join_window' ? 'in 8 min' : 'in 2h 15m'}
-                  </span>
-                </>
-              )}
-            </div>
+          {nextCall ? (
+            <div className="rounded-[14px] bg-[#141319] text-white p-4">
+              <div className="flex items-center justify-between gap-2">
+                {nextIsKabir && kabirPhase === 'live' ? (
+                  <>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/12 text-white/90 text-[10.5px] font-medium">
+                      Live now
+                    </span>
+                    <span className="text-[11px] text-white/65">Started 2 min ago</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/12 text-white/90 text-[10.5px] font-medium">
+                      Next call
+                    </span>
+                    <span className="text-[11px] font-medium text-white/80">
+                      {nextIsKabir
+                        ? kabirPhase === 'join_window'
+                          ? 'in 8 min'
+                          : 'in 2h 15m'
+                        : `${nextCall.dateTagTop} ${nextCall.dateTagBottom}`}
+                    </span>
+                  </>
+                )}
+              </div>
 
-            <div className="mt-3.5 flex items-center gap-2.5">
-              <Avatar className="w-8 h-8 shrink-0">
-                <AvatarImage src="/avatars/kabir.png" alt="Kabir Singh" className="object-cover" />
-                <AvatarFallback>K</AvatarFallback>
-              </Avatar>
-              <div>
-                <p className="text-[13.5px] font-semibold">Kabir Singh</p>
-                <p className="text-[11px] text-white/60">Today · 4:00 PM · Video · 30 min</p>
+              <div className="mt-3.5 flex items-center gap-2.5">
+                <Avatar className="w-8 h-8 shrink-0">
+                  <AvatarImage
+                    src={nextCall.avatarUrl}
+                    alt={nextCall.fanName}
+                    className="object-cover"
+                  />
+                  <AvatarFallback>{nextCall.initial}</AvatarFallback>
+                </Avatar>
+                <div>
+                  <p className="text-[13.5px] font-semibold">{nextCall.fanName}</p>
+                  <p className="text-[11px] text-white/60">
+                    {nextCall.isToday
+                      ? 'Today'
+                      : `${nextCall.dateTagTop} ${nextCall.dateTagBottom}`}{' '}
+                    · {nextCall.timeRange.split('–')[0]?.trim()} · {nextCall.callType} ·{' '}
+                    {nextCall.durationMins} min
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4">
+                {(!nextIsKabir || kabirPhase === 'scheduled') && (
+                  <>
+                    <Button
+                      type="button"
+                      disabled
+                      className="w-full h-9 rounded-[9px] bg-white/12 text-white/55 text-[12px] font-medium opacity-100 cursor-not-allowed hover:bg-white/12"
+                    >
+                      {nextIsKabir ? 'Opens at 3:50 PM' : 'Opens 10 min before'}
+                    </Button>
+                    <p className="mt-2.5 text-[11px] text-white/50 text-left">
+                      You can join 10 minutes before the call.
+                    </p>
+                  </>
+                )}
+
+                {nextIsKabir && kabirPhase === 'join_window' && (
+                  <>
+                    <Button
+                      type="button"
+                      onClick={() => setActiveLobbyCall(nextCall)}
+                      className="w-full h-9 rounded-[9px] bg-white text-[#17161C] text-[12px] font-semibold hover:bg-[#F3F2F6] shadow-none cursor-pointer"
+                    >
+                      Join call
+                    </Button>
+                    <p className="mt-2.5 text-[11px] text-white/60 text-left">
+                      Check your camera and mic in the lobby before Kabir joins.
+                    </p>
+                  </>
+                )}
+
+                {nextIsKabir && kabirPhase === 'live' && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      onClick={() => setActiveLobbyCall(nextCall)}
+                      className="w-full h-9 rounded-[9px] bg-[#DC443A] text-white text-[12px] font-semibold hover:bg-[#C6362D] shadow-none cursor-pointer"
+                    >
+                      Join now
+                    </Button>
+                    <p className="mt-2.5 text-[11px] text-white/60 text-left">
+                      Kabir is waiting for you.
+                    </p>
+                  </>
+                )}
               </div>
             </div>
-
-            <div className="mt-4">
-              {kabirPhase === 'scheduled' && (
-                <>
-                  <Button
-                    type="button"
-                    disabled
-                    className="w-full h-9 rounded-[9px] bg-white/12 text-white/55 text-[12px] font-medium opacity-100 cursor-not-allowed hover:bg-white/12"
-                  >
-                    Opens at 3:50 PM
-                  </Button>
-                  <p className="mt-2.5 text-[11px] text-white/50 text-left">
-                    You can join 10 minutes before the call.
-                  </p>
-                </>
-              )}
-
-              {kabirPhase === 'join_window' && (
-                <>
-                  <Button
-                    type="button"
-                    className="w-full h-9 rounded-[9px] bg-white text-[#17161C] text-[12px] font-semibold hover:bg-[#F3F2F6] shadow-none cursor-pointer"
-                  >
-                    Join call
-                  </Button>
-                  <p className="mt-2.5 text-[11px] text-white/60 text-left">
-                    Check your camera and mic in the lobby before Kabir joins.
-                  </p>
-                </>
-              )}
-
-              {kabirPhase === 'live' && (
-                <>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    className="w-full h-9 rounded-[9px] bg-[#DC443A] text-white text-[12px] font-semibold hover:bg-[#C6362D] shadow-none cursor-pointer"
-                  >
-                    Join now
-                  </Button>
-                  <p className="mt-2.5 text-[11px] text-white/60 text-left">
-                    Kabir is waiting for you.
-                  </p>
-                </>
-              )}
+          ) : (
+            <div className="rounded-[14px] bg-[#141319] text-white p-4">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/12 text-white/90 text-[10.5px] font-medium">
+                Next call
+              </span>
+              <p className="mt-3 text-[13.5px] font-semibold">No upcoming calls</p>
+              <p className="mt-1 text-[11px] text-white/60">
+                When you accept a request, your next scheduled call will appear here.
+              </p>
             </div>
-          </div>
+          )}
 
           <div className="rounded-[12px] border border-[#E5E5EA] bg-white px-3.5 py-3 flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
@@ -578,7 +615,11 @@ export function CallsLandingPage() {
                 <div className="px-6 py-5 space-y-4 text-[12.5px]">
                   <div className="flex items-start gap-3">
                     <span className="w-7.5 h-7.5 rounded-[8px] bg-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5">
-                      <Video className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                      {selectedRequest.callType === 'Video' ? (
+                        <Video className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                      ) : (
+                        <Phone className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                      )}
                     </span>
                     <div>
                       <p className="text-[11px] text-[#8A8696]">Call</p>
@@ -750,7 +791,7 @@ export function CallsLandingPage() {
               <div className="mt-3.5 rounded-[9px] bg-[#F5F5F7] px-3 py-2.5 flex items-center gap-2 text-[11.5px] text-[#4F4C5B]">
                 <Wallet className="w-3.5 h-3.5 text-[#4F4C5B] shrink-0" strokeWidth={1.7} />
                 <span>
-                  {declineTarget.fanName.split(' ')[0]} gets her {declineTarget.price} back
+                  {declineTarget.fanName.split(' ')[0]} gets their {declineTarget.price} back
                   automatically. The slot opens up for others.
                 </span>
               </div>
@@ -778,13 +819,246 @@ export function CallsLandingPage() {
         </DialogContent>
       </Dialog>
 
+      {/* Past Calls / Booking History Sheet */}
+      <Sheet open={showPastCalls} onOpenChange={setShowPastCalls}>
+        <SheetContent
+          side="right"
+          className="w-full sm:max-w-[420px] p-0 gap-0 border-l border-[#E5E5EA] flex flex-col justify-between"
+        >
+          <div className="overflow-y-auto flex-1">
+            <SheetHeader className="px-6 pt-5 pb-4 border-b border-[#EFEFF3] text-left">
+              <SheetTitle className="text-[16px] font-semibold text-[#17161C]">
+                Past calls
+              </SheetTitle>
+              <SheetDescription className="text-[12px] text-[#686475]">
+                Completed and refunded 1:1 call bookings.
+              </SheetDescription>
+            </SheetHeader>
+
+            <div className="p-5 space-y-2.5">
+              {pastCalls.map((call) => (
+                <div
+                  key={call.id}
+                  className="rounded-[12px] border border-[#E5E5EA] bg-white p-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Avatar className="w-8 h-8 shrink-0">
+                      <AvatarImage
+                        src={call.avatarUrl}
+                        alt={call.fanName}
+                        className="object-cover"
+                      />
+                      <AvatarFallback>{call.initial}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-[#17161C] truncate">
+                        {call.fanName}
+                      </p>
+                      <p className="text-[11px] text-[#686475] truncate">{call.dateLabel}</p>
+                      <p className="text-[11px] text-[#686475]">
+                        {call.callType} · {call.durationMins} min
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-[12.5px] font-semibold text-[#17161C]">{call.price}</p>
+                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#15803D] text-[10px] font-semibold">
+                      {call.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Upcoming Call Details Sheet */}
+      <Sheet
+        open={Boolean(selectedUpcoming)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedUpcoming(null)
+        }}
+      >
+        <SheetContent
+          side="right"
+          className="w-full sm:max-w-[400px] p-0 gap-0 border-l border-[#E5E5EA] flex flex-col justify-between"
+        >
+          {selectedUpcoming && (
+            <div className="overflow-y-auto flex-1">
+              <SheetHeader className="px-6 pt-5 pb-4 border-b border-[#EFEFF3] text-left">
+                <div className="flex items-center gap-3">
+                  <Avatar className="w-10 h-10 shrink-0">
+                    <AvatarImage
+                      src={selectedUpcoming.avatarUrl}
+                      alt={selectedUpcoming.fanName}
+                      className="object-cover"
+                    />
+                    <AvatarFallback>{selectedUpcoming.initial}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <SheetTitle className="text-[16px] font-semibold text-[#17161C]">
+                      {selectedUpcoming.fanName}
+                    </SheetTitle>
+                    <SheetDescription className="text-[12px] text-[#686475]">
+                      Confirmed upcoming booking
+                    </SheetDescription>
+                  </div>
+                </div>
+              </SheetHeader>
+
+              <div className="px-6 py-5 space-y-4 text-[12.5px]">
+                <div className="flex items-start gap-3">
+                  <span className="w-7.5 h-7.5 rounded-[8px] bg-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5">
+                    {selectedUpcoming.callType === 'Video' ? (
+                      <Video className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                    ) : (
+                      <Phone className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                    )}
+                  </span>
+                  <div>
+                    <p className="text-[11px] text-[#686475]">Call</p>
+                    <p className="mt-0.5 font-semibold text-[#17161C]">
+                      {selectedUpcoming.callType} call · {selectedUpcoming.durationMins} min
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <span className="w-7.5 h-7.5 rounded-[8px] bg-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                  </span>
+                  <div>
+                    <p className="text-[11px] text-[#686475]">When</p>
+                    <p className="mt-0.5 font-semibold text-[#17161C]">
+                      {selectedUpcoming.dateTagTop} {selectedUpcoming.dateTagBottom} ·{' '}
+                      {selectedUpcoming.timeRange}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <span className="w-7.5 h-7.5 rounded-[8px] bg-[#F5F5F7] flex items-center justify-center shrink-0 mt-0.5">
+                    <Wallet className="w-3.5 h-3.5 text-[#4F4C5B]" strokeWidth={1.7} />
+                  </span>
+                  <div>
+                    <p className="text-[11px] text-[#686475]">Payment</p>
+                    <p className="mt-0.5 font-semibold text-[#17161C]">
+                      {selectedUpcoming.price} paid
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Cancel All Upcoming Calls Confirmation Dialog */}
+      <Dialog open={showCancelAllConfirm} onOpenChange={setShowCancelAllConfirm}>
+        <DialogContent
+          showCloseButton={false}
+          className="max-w-[400px] rounded-[16px] border-[#E5E5EA] p-5 sm:p-6 gap-0"
+        >
+          <DialogHeader className="text-left space-y-1.5">
+            <DialogTitle className="text-[17px] leading-6 font-semibold text-[#17161C]">
+              Cancel all upcoming calls?
+            </DialogTitle>
+            <DialogDescription className="text-[12.5px] leading-5 text-[#686475]">
+              All {upcomingCalls.length} upcoming booked calls will be cancelled and fans will be
+              refunded automatically.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="mt-5 grid grid-cols-2 gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowCancelAllConfirm(false)}
+              className="h-9 rounded-[9px] bg-white border-[#E2E1E7] text-[12.5px] font-semibold text-[#17161C] hover:bg-[#F7F7F9] shadow-none cursor-pointer"
+            >
+              Keep calls
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                cancelAllUpcoming()
+                setShowCancelAll(false)
+                setShowCancelAllConfirm(false)
+              }}
+              className="h-9 rounded-[9px] bg-[#DC443A] text-white text-[12.5px] font-semibold hover:bg-[#C6362D] shadow-none cursor-pointer"
+            >
+              Cancel all
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Call Lobby / Live Session Preview Dialog */}
+      <Dialog
+        open={Boolean(activeLobbyCall)}
+        onOpenChange={(open) => {
+          if (!open) setActiveLobbyCall(null)
+        }}
+      >
+        <DialogContent className="max-w-[420px] rounded-[16px] border-[#E5E5EA] p-5 sm:p-6 gap-0">
+          {activeLobbyCall && (
+            <>
+              <DialogHeader className="text-left space-y-1">
+                <DialogTitle className="text-[17px] leading-6 font-semibold text-[#17161C]">
+                  {kabirPhase === 'live'
+                    ? `Live call with ${activeLobbyCall.fanName}`
+                    : `Call lobby · ${activeLobbyCall.fanName}`}
+                </DialogTitle>
+                <DialogDescription className="text-[12.5px] text-[#686475]">
+                  {activeLobbyCall.callType} · {activeLobbyCall.durationMins} min ·{' '}
+                  {activeLobbyCall.timeRange}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="mt-4 rounded-[12px] bg-[#141319] text-white p-5 text-center space-y-2">
+                <Avatar className="w-12 h-12 mx-auto">
+                  <AvatarImage
+                    src={activeLobbyCall.avatarUrl}
+                    alt={activeLobbyCall.fanName}
+                    className="object-cover"
+                  />
+                  <AvatarFallback>{activeLobbyCall.initial}</AvatarFallback>
+                </Avatar>
+                <p className="text-[13px] font-semibold">
+                  {kabirPhase === 'live'
+                    ? `${activeLobbyCall.fanName} is connected and waiting`
+                    : 'Camera & microphone ready'}
+                </p>
+                <p className="text-[11px] text-white/60">
+                  {kabirPhase === 'live'
+                    ? 'You are now in the live session.'
+                    : 'Waiting for the call start time.'}
+                </p>
+              </div>
+
+              <div className="mt-4 flex justify-end">
+                <Button
+                  type="button"
+                  onClick={() => setActiveLobbyCall(null)}
+                  className="h-9 px-4 rounded-[8px] bg-[var(--brand-accent)] text-white text-[12px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
+                >
+                  Leave room
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* C32: Floating Bottom-Center Emerald Green Refund Toast with Undo */}
       {declinedRequest && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-[11px] bg-[#1F9D55] text-white text-[12.5px] font-medium shadow-[0_12px_28px_-6px_rgba(31,157,85,0.45)]"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-[10px] bg-[#248A5A] text-white text-[12.5px] font-medium whitespace-nowrap shadow-[0_10px_28px_rgba(23,22,28,0.22),0_4px_10px_rgba(23,22,28,0.12)]"
         >
-          <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+          <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
           <span>
             Request declined · {declinedRequest.fanName.split(' ')[0]} is refunded{' '}
             {declinedRequest.price}

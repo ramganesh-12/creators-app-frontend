@@ -357,9 +357,12 @@ export function AuthWebsitePreviewPage() {
                           UPCOMING EVENT
                         </span>
 
-                        <div className="relative z-10 mt-4">
+                        <div className="relative z-10 mt-3.5">
                           <p className="text-[9.5px] leading-[12.5px] font-bold">
                             Live Q&amp;A: Building a Slow Morning Routine
+                          </p>
+                          <p className="mt-1 text-[7.5px] text-white/75">
+                            Thu, Oct 24 · 7:00 PM IST
                           </p>
                           <span className="mt-2 inline-block px-2 py-0.5 rounded-[4px] bg-white text-[#17161C] text-[8px] font-semibold">
                             Set Reminder

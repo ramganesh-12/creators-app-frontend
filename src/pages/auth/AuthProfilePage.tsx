@@ -74,7 +74,12 @@ export function AuthProfilePage() {
     if (!file) return
 
     const validTypes = ['image/png', 'image/jpeg', 'image/jpg']
-    if (!validTypes.includes(file.type) || file.size > MAX_PHOTO_BYTES) {
+    if (!validTypes.includes(file.type)) {
+      setAvatarUrl(null)
+      setPhotoError('Unsupported file type. Please use a PNG or JPG under 5MB.')
+      return
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
       setAvatarUrl(null)
       setPhotoError('This file is too large. Please use a PNG or JPG under 5MB.')
       return
@@ -194,7 +199,9 @@ export function AuthProfilePage() {
     if (!hasTextFields) return
 
     if (!avatarUrl) {
-      setPhotoError('A profile photo is required')
+      if (!photoError) {
+        setPhotoError('A profile photo is required')
+      }
       return
     }
 
@@ -373,7 +380,7 @@ export function AuthProfilePage() {
           <div className="pt-1">
             <Button
               type="submit"
-              disabled={!hasTextFields}
+              disabled={!hasTextFields || Boolean(photoError)}
               className={`w-full h-[42px] rounded-[8px] text-[14.5px] leading-6 font-medium shadow-none transition-colors ${buttonStyleClass}`}
             >
               Continue
