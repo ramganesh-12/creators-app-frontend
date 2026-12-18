@@ -97,6 +97,7 @@ interface AuthFlowContextValue {
   ensurePhoneAccount: (phone: string) => void
   isRegisteredEmail: (email: string) => boolean
   verifyAccountPassword: (email: string, password: string) => boolean
+  updateAccountPassword: (email: string, newPassword: string) => void
   advanceOnboardingStep: (
     identifier: string,
     step: OnboardingStep,
@@ -501,9 +502,32 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
   const verifyAccountPassword = (email: string, password: string) => {
     const key = normalizeAccountKey(email)
     if (Object.prototype.hasOwnProperty.call(registeredAccounts, key)) {
-      return registeredAccounts[key].password === password
+      const stored = registeredAccounts[key]
+      if (typeof stored.password === 'string') {
+        return stored.password === password
+      }
     }
     return password.toLowerCase() !== 'wrong' && password.length >= 6
+  }
+
+  const updateAccountPassword = (email: string, newPassword: string) => {
+    const key = normalizeAccountKey(email)
+    if (!key) return
+    setRegisteredAccounts((prev) => {
+      const existing = prev[key]
+      const next: Record<string, StoredAccount> = {
+        ...prev,
+        [key]: {
+          identifier: key,
+          method: existing?.method ?? 'email',
+          password: newPassword,
+          onboardingStep: existing?.onboardingStep ?? 'done',
+          profile: existing?.profile,
+        },
+      }
+      persistAccounts(next)
+      return next
+    })
   }
 
   const advanceOnboardingStep = (
@@ -631,6 +655,7 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
         ensurePhoneAccount,
         isRegisteredEmail,
         verifyAccountPassword,
+        updateAccountPassword,
         advanceOnboardingStep,
         getResumeRoute,
         hydrateAccountSession,

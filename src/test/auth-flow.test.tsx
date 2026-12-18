@@ -54,6 +54,70 @@ describe('01-auth: Creator Registration & Login Flow', () => {
     await user.click(screen.getByRole('button', { name: /send reset link/i }))
     expect(await screen.findByRole('heading', { name: /check your inbox/i })).toBeInTheDocument()
     expect(screen.getByText(/didn't get it\? resend link/i)).toBeInTheDocument()
+
+    // Complete password reset -> sets new password and logs in with it
+    await user.click(screen.getByRole('button', { name: /set new password/i }))
+    expect(await screen.findByRole('heading', { name: /set a new password/i })).toBeInTheDocument()
+    await user.type(screen.getByPlaceholderText('Enter a new password'), 'NewPass@99')
+    await user.click(screen.getByRole('button', { name: /save new password/i }))
+
+    expect(await screen.findByRole('heading', { name: /enter your password/i })).toBeInTheDocument()
+    expect(
+      screen.getByText(/password updated\. log in with your new password\./i),
+    ).toBeInTheDocument()
+
+    // Old password is now rejected; new password logs in
+    const pwRetry = screen.getByPlaceholderText('Enter your password')
+    await user.type(pwRetry, 'ValidPass@1')
+    await user.click(screen.getByRole('button', { name: /log in/i }))
+    expect(screen.getByText('Incorrect password. Try again or reset it.')).toBeInTheDocument()
+
+    await user.clear(pwRetry)
+    await user.type(pwRetry, 'NewPass@99')
+    await user.click(screen.getByRole('button', { name: /log in/i }))
+    expect(await screen.findByRole('heading', { name: /bookings/i })).toBeInTheDocument()
+  })
+
+  it('covers 3f Figma error states: missing photo, invalid/oversized file, upload failed modal, and username taken', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    renderAt('/auth/profile')
+
+    await user.type(await screen.findByPlaceholderText('First name'), 'Aanya')
+    await user.type(screen.getByPlaceholderText('Last name'), 'Kapoor')
+    await user.type(screen.getByPlaceholderText('Choose a username'), 'taken')
+
+    // Missing profile photo warning
+    await user.click(screen.getByRole('button', { name: /^continue$/i }))
+    expect(screen.getByText('A profile photo is required')).toBeInTheDocument()
+
+    // Invalid file type upload error
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
+    const badFile = new File(['bad'], 'resume.pdf', { type: 'application/pdf' })
+    await user.upload(fileInput, badFile)
+    expect(
+      screen.getByText('Unsupported file type. Please use a PNG or JPG under 5MB.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^continue$/i })).toBeDisabled()
+
+    // Upload failed modal triggered by filename containing "fail"
+    const failFile = new File(['img'], 'fail-avatar.png', { type: 'image/png' })
+    await user.upload(fileInput, failFile)
+    expect(await screen.findByRole('heading', { name: /upload failed/i })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^cancel$/i }))
+
+    // Valid PNG -> Crop modal -> Save photo -> Username taken error + suggestion chip
+    const validFile = new File(['img'], 'avatar.png', { type: 'image/png' })
+    await user.upload(fileInput, validFile)
+    expect(await screen.findByRole('heading', { name: /crop your photo/i })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /save photo/i }))
+
+    await user.click(screen.getByRole('button', { name: /^continue$/i }))
+    expect(screen.getByText('This username is already taken.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'aanya.kapoor' }))
+    await user.click(screen.getByRole('button', { name: /^continue$/i }))
+    expect(
+      await screen.findByRole('button', { name: /complete building the website/i }),
+    ).toBeInTheDocument()
   })
 
   it('validates weak password on 3c and verifies OTP error & success on 3e', async () => {
@@ -78,12 +142,13 @@ describe('01-auth: Creator Registration & Login Flow', () => {
     await user.type(pwInput, 'Strong@123')
     await user.click(screen.getByRole('button', { name: /create account/i }))
 
-    // 3e OTP screen
+    // 3e OTP screen (auto-focused on entry)
     expect(
       await screen.findByRole('heading', { name: /enter verification code/i }),
     ).toBeInTheDocument()
 
     const otpInput = screen.getByLabelText(/verification code/i)
+    expect(otpInput).toHaveFocus()
     await user.type(otpInput, '482916')
     await user.click(screen.getByRole('button', { name: /^verify$/i }))
     expect(screen.getByText("That code didn't match. Try again.")).toBeInTheDocument()

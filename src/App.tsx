@@ -6,6 +6,7 @@ import { DashboardLayout } from './layouts/DashboardLayout'
 import { LandingPage } from './pages/LandingPage'
 import { AuthCheckInboxPage } from './pages/auth/AuthCheckInboxPage'
 import { AuthCreatePasswordPage } from './pages/auth/AuthCreatePasswordPage'
+import { AuthNewPasswordPage } from './pages/auth/AuthNewPasswordPage'
 import { AuthOtpPage } from './pages/auth/AuthOtpPage'
 import { AuthPasswordPage } from './pages/auth/AuthPasswordPage'
 import { AuthProfilePage } from './pages/auth/AuthProfilePage'
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="password" element={<AuthPasswordPage />} />
             <Route path="reset-password" element={<AuthResetPasswordPage />} />
             <Route path="check-inbox" element={<AuthCheckInboxPage />} />
+            <Route path="new-password" element={<AuthNewPasswordPage />} />
             <Route path="create-password" element={<AuthCreatePasswordPage />} />
             <Route path="otp" element={<AuthOtpPage />} />
             <Route path="profile" element={<AuthProfilePage />} />

@@ -79,6 +79,7 @@ export function AuthOtpPage() {
       <form onSubmit={handleSubmit} className="mt-7" noValidate>
         {/* Official shadcn/ui InputOTP */}
         <InputOTP
+          autoFocus
           maxLength={OTP_LENGTH}
           pattern={REGEXP_ONLY_DIGITS}
           aria-label="Verification code"

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Check } from 'lucide-react'
 import { useAuthFlow } from '../../context/AuthFlowContext'
 import {
   AuthBackButton,
@@ -10,6 +11,10 @@ import {
 
 export function AuthPasswordPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const passwordResetSuccess = Boolean(
+    (location.state as { passwordResetSuccess?: boolean } | null)?.passwordResetSuccess,
+  )
   const {
     identifier,
     setIsAuthenticated,
@@ -58,6 +63,16 @@ export function AuthPasswordPage() {
           Welcome back! Enter your password to continue.
         </p>
       </div>
+
+      {passwordResetSuccess && (
+        <div
+          role="status"
+          className="mt-4 flex items-center gap-2 rounded-[8px] bg-[#ECFDF3] border border-[#ABEFC6] px-3 py-2 text-[12px] font-medium text-[#067647]"
+        >
+          <Check className="w-3.5 h-3.5 shrink-0" />
+          <span>Password updated. Log in with your new password.</span>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-5" noValidate>
         <AuthPasswordInput

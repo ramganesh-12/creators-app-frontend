@@ -11,7 +11,7 @@ Frontend implementation of the **Creator Registration & Login** (`01-auth`) and 
 - **Styling & UI:** Tailwind CSS v4 + **shadcn/ui** (`new-york`, Radix UI primitives) + `Geist` typography + semantic CSS tokens (`src/styles/tokens.css`)
 - **Routing:** React Router v7 (instant synchronous route transitions + `vercel.json` SPA rewrites & immutable asset caching)
 - **Icons:** `lucide-react`
-- **Quality & Testing:** `oxlint` (`--deny-warnings`), Prettier, Vitest, and React Testing Library (9 flow & edge-case tests)
+- **Quality & Testing:** `oxlint` (`--deny-warnings`), Prettier, Vitest, and React Testing Library (10 flow & edge-case tests)
 
 ---
 
@@ -43,9 +43,10 @@ npm run build
 | `/auth/start`           | `3a · ACC-001 / ACC-001a` | Unified identifier-first Email / Mobile Number toggle, Google/Apple buttons (Email mode), inline validation, backdrop/`Escape`/`×` dismiss                                                |
 | `/auth/password`        | `3b · ACC-001`            | Existing account login verified against persisted `localStorage` accounts + demo accounts, show/hide toggle, `Forgot password?`, resumes exact incomplete onboarding step if interrupted  |
 | `/auth/reset-password`  | `3b-recovery-1 · ACC-006` | Password reset link request with editable email pill                                                                                                                                      |
-| `/auth/check-inbox`     | `3b-recovery-2 · ACC-006` | Confirmation view with `Back to Log In` and `Resend link`                                                                                                                                 |
+| `/auth/check-inbox`     | `3b-recovery-2 · ACC-006` | Confirmation view with `Set New Password`, `Didn't get it? Resend link`, and `Back to Log In`                                                                                             |
+| `/auth/new-password`    | `3b-recovery-3 · ACC-006` | Set a new strong password (8+ chars, uppercase, lowercase, number, symbol), updates stored account password, and returns to login with confirmation                                       |
 | `/auth/create-password` | `3c · ACC-001`            | New account password creation enforcing 8+ chars with uppercase, lowercase, number, and symbol; registers account and advances onboarding state to `otp`                                  |
-| `/auth/otp`             | `3e · ACC-004`            | 6-digit OTP boxes (auto-advance & paste), 30s resend countdown, incorrect code error, advances onboarding state to `profile` (or resumes returning phone users)                           |
+| `/auth/otp`             | `3e · ACC-004`            | Auto-focused 6-digit OTP boxes (auto-advance & paste), 30s resend countdown, incorrect code error, advances onboarding state to `profile` (or resumes returning phone users)              |
 | `/auth/profile`         | `3f · PRO-001 / PRO-002`  | Photo upload, `Crop your photo` modal with drag + zoom slider (`300×300` canvas crop), `Upload failed` modal, file type & 5MB guards, persistent cross-account username uniqueness checks |
 | `/auth/website-preview` | `3g · Your Website`       | Interactive 3-column storefront preview with live Color (`Purple`, `Charcoal`, `Orange`, `Red`) and on-demand Font (`Geist`, `Figtree`, `DM Sans`, `Urbanist`) customization              |
 
