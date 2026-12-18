@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BadgeCheck,
@@ -70,13 +70,27 @@ const HIGHLIGHTS = ['Yoga', 'Recipes', 'Studio', 'Q&A', 'Travel', 'Tips']
 export function AuthWebsitePreviewPage() {
   const navigate = useNavigate()
   const {
-    identifier,
+    pendingIdentifier,
     profile,
     updateProfile,
     applyWebsiteTheme,
     advanceOnboardingStep,
+    isAuthenticated,
     setIsAuthenticated,
+    lastRoute,
   } = useAuthFlow()
+
+  const wasAuthenticatedRef = useRef(isAuthenticated)
+  const returnTarget = isAuthenticated ? lastRoute : '/bookings/intro'
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      wasAuthenticatedRef.current = true
+    } else if (wasAuthenticatedRef.current) {
+      wasAuthenticatedRef.current = false
+      navigate('/', { replace: true })
+    }
+  }, [isAuthenticated, navigate])
 
   useEffect(() => {
     if (document.getElementById('preview-extra-fonts')) return
@@ -111,19 +125,19 @@ export function AuthWebsitePreviewPage() {
 
   const completeWithTheme = () => {
     applyWebsiteTheme(selectedColor, selectedFont)
-    advanceOnboardingStep(identifier, 'done', {
+    advanceOnboardingStep(pendingIdentifier, 'done', {
       websiteColor: selectedColor,
       websiteFont: selectedFont,
       themeApplied: true,
     })
     setIsAuthenticated(true)
-    navigate('/bookings/intro')
+    navigate(returnTarget)
   }
 
   const skipToDashboard = () => {
-    advanceOnboardingStep(identifier, 'done')
+    advanceOnboardingStep(pendingIdentifier, 'done')
     setIsAuthenticated(true)
-    navigate('/bookings/intro')
+    navigate(returnTarget)
   }
 
   return (
@@ -544,14 +558,14 @@ export function AuthWebsitePreviewPage() {
             style={{ backgroundColor: activeColor.hex }}
             className="px-6 h-[44px] rounded-[6px] text-[13px] font-medium text-white hover:opacity-90 transition-opacity cursor-pointer"
           >
-            Complete Building the Website
+            {isAuthenticated ? 'Save Website Changes' : 'Complete Building the Website'}
           </button>
           <button
             type="button"
             onClick={skipToDashboard}
             className="px-6 h-[44px] rounded-[6px] bg-[#FAF9F7] border border-[#DDDCE2] text-[13px] font-medium text-[#2B2836] hover:bg-[#F1EFEA] transition-colors cursor-pointer"
           >
-            Skip to Dashboard
+            {isAuthenticated ? 'Back to Dashboard' : 'Skip to Dashboard'}
           </button>
         </div>
       </div>

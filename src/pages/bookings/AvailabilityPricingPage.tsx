@@ -163,7 +163,8 @@ function slotsSignature(day: WeekDaySchedule) {
 
 export function AvailabilityPricingPage() {
   const navigate = useNavigate()
-  const { logout } = useAuthFlow()
+  const { profile, logout } = useAuthFlow()
+  const bookingSlug = profile.username || 'aisha'
   const {
     savedWeek,
     setSavedWeek,
@@ -394,7 +395,15 @@ export function AvailabilityPricingPage() {
     markDirty()
   }
 
+  const hasValidPrices =
+    Number(video30Price) > 0 &&
+    Number.isFinite(Number(video30Price)) &&
+    Number(voice15Price) > 0 &&
+    Number.isFinite(Number(voice15Price))
+  const canSave = isDirty && !isSaving && (activeTab === 'availability' || hasValidPrices)
+
   const triggerSave = (afterSave?: () => void) => {
+    if (activeTab === 'pricing' && !hasValidPrices) return
     setIsSaving(true)
     setPendingLeaveTarget(null)
     setSwitchTabModalOpen(false)
@@ -425,7 +434,7 @@ export function AvailabilityPricingPage() {
 
   const handleTabSwitch = (nextTab: 'availability' | 'pricing') => {
     if (nextTab === activeTab) return
-    if (activeTab === 'availability' && isDirty) {
+    if (isDirty) {
       setSwitchTabModalOpen(true)
     } else {
       setActiveTab(nextTab)
@@ -488,17 +497,17 @@ export function AvailabilityPricingPage() {
 
           <Button
             type="button"
-            disabled={!isDirty || isSaving}
+            disabled={!canSave}
             onClick={() => triggerSave()}
             className={`px-5 h-10 rounded-[10px] text-[13px] font-semibold shadow-none transition-colors ${
               isSaving
                 ? 'bg-[#34323F] text-white/90 opacity-100 cursor-wait'
-                : isDirty
+                : canSave
                   ? 'bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent-hover)] cursor-pointer'
                   : 'bg-[#ECEBE9] text-[#A2A0AC] opacity-100 cursor-not-allowed hover:bg-[#ECEBE9]'
             }`}
           >
-            {isSaving ? 'Saving…' : 'Save availability'}
+            {isSaving ? 'Saving…' : activeTab === 'pricing' ? 'Save pricing' : 'Save availability'}
           </Button>
         </div>
       </header>
@@ -1044,10 +1053,14 @@ export function AvailabilityPricingPage() {
               </Label>
               <Input
                 type="number"
+                min={1}
                 value={video30Price}
                 onChange={(e) => {
-                  setVideo30Price(e.target.value)
-                  markDirty()
+                  const val = e.target.value
+                  if (val === '' || Number(val) >= 0) {
+                    setVideo30Price(val)
+                    markDirty()
+                  }
                 }}
                 className="w-full h-10 px-3 rounded-[9px] border-[#E2E1E7] text-[13px] font-semibold text-[#17161C] shadow-none"
               />
@@ -1058,15 +1071,24 @@ export function AvailabilityPricingPage() {
               </Label>
               <Input
                 type="number"
+                min={1}
                 value={voice15Price}
                 onChange={(e) => {
-                  setVoice15Price(e.target.value)
-                  markDirty()
+                  const val = e.target.value
+                  if (val === '' || Number(val) >= 0) {
+                    setVoice15Price(val)
+                    markDirty()
+                  }
                 }}
                 className="w-full h-10 px-3 rounded-[9px] border-[#E2E1E7] text-[13px] font-semibold text-[#17161C] shadow-none"
               />
             </div>
           </div>
+          {!hasValidPrices && (
+            <p role="alert" className="text-[12px] font-medium text-[#D1342F]">
+              Please enter a valid price greater than ₹0 for both call types.
+            </p>
+          )}
         </div>
       )}
 
@@ -1075,13 +1097,13 @@ export function AvailabilityPricingPage() {
         <Globe className="w-3.5 h-3.5 text-[#4F4C5B] shrink-0" />
         <div className="leading-tight">
           <p className="text-[10px] text-[#8A8696]">Your booking page</p>
-          <p className="text-[12px] font-semibold text-[#17161C]">creator.link/aisha</p>
+          <p className="text-[12px] font-semibold text-[#17161C]">creator.link/{bookingSlug}</p>
         </div>
         <Button
           type="button"
           variant="outline"
           onClick={() => {
-            navigator.clipboard?.writeText('https://creator.link/aisha').catch(() => {})
+            navigator.clipboard?.writeText(`https://creator.link/${bookingSlug}`).catch(() => {})
             setCopiedBookingLink(true)
             window.setTimeout(() => setCopiedBookingLink(false), 1800)
           }}
@@ -1124,7 +1146,10 @@ export function AvailabilityPricingPage() {
           className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-[10px] bg-[#248A5A] text-white text-[12.5px] font-medium whitespace-nowrap shadow-[0_10px_28px_rgba(23,22,28,0.22),0_4px_10px_rgba(23,22,28,0.12)] cursor-pointer"
         >
           <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-          <span>Availability saved · Your booked calls stay as they are</span>
+          <span>
+            {activeTab === 'pricing' ? 'Pricing saved' : 'Availability saved'} · Your booked calls
+            stay as they are
+          </span>
         </div>
       )}
 
@@ -1144,12 +1169,18 @@ export function AvailabilityPricingPage() {
         >
           <DialogHeader className="text-left space-y-1.5">
             <DialogTitle className="text-[17px] leading-6 font-semibold text-[#17161C]">
-              Save changes to availability?
+              {activeTab === 'pricing'
+                ? 'Save changes to pricing?'
+                : 'Save changes to availability?'}
             </DialogTitle>
             <DialogDescription className="text-[12.5px] leading-5 text-[#686475]">
               {unsavedModal === 'leave'
-                ? "You changed your weekly hours. If you leave now, these changes won't be saved."
-                : "You changed your weekly hours. Save them before you switch to Pricing, or they'll be lost."}
+                ? activeTab === 'pricing'
+                  ? "You changed your call pricing. If you leave now, these changes won't be saved."
+                  : "You changed your weekly hours. If you leave now, these changes won't be saved."
+                : activeTab === 'pricing'
+                  ? "You changed your call pricing. Save them before you switch to Availability, or they'll be lost."
+                  : "You changed your weekly hours. Save them before you switch to Pricing, or they'll be lost."}
             </DialogDescription>
           </DialogHeader>
 
@@ -1170,7 +1201,7 @@ export function AvailabilityPricingPage() {
                     navigate(target)
                   }
                 } else {
-                  setActiveTab('pricing')
+                  setActiveTab(activeTab === 'availability' ? 'pricing' : 'availability')
                 }
               }}
               className="h-10 rounded-[9px] bg-white border-[#E2E1E7] text-[12.5px] font-semibold text-[#17161C] hover:bg-[#F7F7F9] shadow-none cursor-pointer"
@@ -1179,6 +1210,7 @@ export function AvailabilityPricingPage() {
             </Button>
             <Button
               type="button"
+              disabled={activeTab === 'pricing' && !hasValidPrices}
               onClick={() => {
                 const target = pendingLeaveTarget ?? '/bookings/calls'
                 if (unsavedModal === 'leave') {
@@ -1191,12 +1223,18 @@ export function AvailabilityPricingPage() {
                     }
                   })
                 } else {
-                  triggerSave(() => setActiveTab('pricing'))
+                  triggerSave(() =>
+                    setActiveTab(activeTab === 'availability' ? 'pricing' : 'availability'),
+                  )
                 }
               }}
-              className="h-10 rounded-[9px] bg-[var(--brand-accent)] text-white text-[12.5px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
+              className="h-10 rounded-[9px] bg-[var(--brand-accent)] text-white text-[12.5px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
-              {unsavedModal === 'leave' ? 'Save and leave' : 'Save availability'}
+              {unsavedModal === 'leave'
+                ? 'Save and leave'
+                : activeTab === 'pricing'
+                  ? 'Save pricing'
+                  : 'Save availability'}
             </Button>
           </div>
 
@@ -1209,7 +1247,11 @@ export function AvailabilityPricingPage() {
               }}
               className="text-[12px] font-semibold text-[#2B2836] hover:opacity-75 cursor-pointer"
             >
-              {unsavedModal === 'leave' ? 'Keep editing' : 'Stay on Availability'}
+              {unsavedModal === 'leave'
+                ? 'Keep editing'
+                : activeTab === 'pricing'
+                  ? 'Stay on Pricing'
+                  : 'Stay on Availability'}
             </button>
           </div>
         </DialogContent>

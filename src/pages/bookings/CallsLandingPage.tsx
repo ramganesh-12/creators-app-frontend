@@ -68,6 +68,7 @@ export function CallsLandingPage() {
   const [selectedRequest, setSelectedRequest] = useState<CallRequest | null>(null)
   const [selectedUpcoming, setSelectedUpcoming] = useState<UpcomingCall | null>(null)
   const [showPastCalls, setShowPastCalls] = useState(false)
+  const [showAiBrands, setShowAiBrands] = useState(false)
   const [showCancelAllConfirm, setShowCancelAllConfirm] = useState(false)
   const [activeLobbyCall, setActiveLobbyCall] = useState<UpcomingCall | null>(null)
   const [declineTarget, setDeclineTarget] = useState<CallRequest | null>(null)
@@ -559,6 +560,7 @@ export function CallsLandingPage() {
             </div>
             <button
               type="button"
+              onClick={() => setShowAiBrands(true)}
               className="inline-flex items-center gap-0.5 text-[11.5px] font-medium text-[#2B2836] hover:opacity-75 shrink-0 cursor-pointer"
             >
               <span>View all</span>
@@ -818,6 +820,79 @@ export function CallsLandingPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* AI Agent Brand Calls Summary Sheet (same slide-over modal as View details) */}
+      <Sheet open={showAiBrands} onOpenChange={setShowAiBrands}>
+        <SheetContent
+          side="right"
+          className="w-full sm:max-w-[460px] p-0 gap-0 flex flex-col justify-between rounded-l-[16px] overflow-hidden"
+        >
+          <div className="overflow-y-auto flex-1">
+            <SheetHeader className="px-6 pt-5 pb-4 border-b border-[#EFEFF3] text-left space-y-0">
+              <div className="pr-8">
+                <SheetTitle className="text-[16px] leading-5 font-semibold text-[#17161C]">
+                  AI agent brand calls
+                </SheetTitle>
+                <SheetDescription className="mt-1 text-[12px] text-[#7A7687]">
+                  Summaries from calls your AI agent handled with brands.
+                </SheetDescription>
+              </div>
+            </SheetHeader>
+
+            <div className="px-6 py-5 space-y-3">
+              {[
+                {
+                  brand: 'Zomato',
+                  initials: 'Z',
+                  budget: '₹45,000',
+                  timeline: 'Mid-Oct campaign',
+                  summary:
+                    'Interested in 2 Instagram reels + 3 stories for their festive dining launch. Open to a 15-min kickoff call next week.',
+                },
+                {
+                  brand: 'Lenskart',
+                  initials: 'L',
+                  budget: '₹35,000',
+                  timeline: 'Late Oct',
+                  summary:
+                    'Looking for a morning-routine integration featuring their new lightweight frames. Shared brief and deliverables.',
+                },
+              ].map((item) => (
+                <div
+                  key={item.brand}
+                  className="rounded-[12px] border border-[#E5E5EA] bg-white p-4 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-full bg-[#F1F0F4] text-[#17161C] text-[11px] font-semibold flex items-center justify-center shrink-0">
+                        {item.initials}
+                      </span>
+                      <div>
+                        <p className="text-[13.5px] font-semibold text-[#17161C]">{item.brand}</p>
+                        <p className="text-[11px] text-[#686475]">{item.timeline}</p>
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-[5px] bg-[#ECFDF5] text-[#15803D] text-[11px] font-semibold">
+                      {item.budget}
+                    </span>
+                  </div>
+                  <p className="text-[12px] leading-[18px] text-[#4F4C5B]">{item.summary}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="px-6 py-4 border-t border-[#EFEFF3] flex items-center justify-end gap-2.5 bg-white">
+            <Button
+              type="button"
+              onClick={() => setShowAiBrands(false)}
+              className="px-5 h-9 rounded-[8px] bg-[var(--brand-accent)] text-white text-[12.5px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
+            >
+              Done
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Past Calls / Booking History Sheet (same slide-over modal as View details) */}
       <Sheet open={showPastCalls} onOpenChange={setShowPastCalls}>

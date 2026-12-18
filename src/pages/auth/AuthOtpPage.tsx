@@ -11,7 +11,7 @@ const OTP_LENGTH = 6
 export function AuthOtpPage() {
   const navigate = useNavigate()
   const {
-    identifier,
+    pendingIdentifier,
     method,
     advanceOnboardingStep,
     getResumeRoute,
@@ -19,7 +19,7 @@ export function AuthOtpPage() {
     setIsAuthenticated,
   } = useAuthFlow()
   const destination =
-    identifier || (method === 'phone' ? '+91 98765 43210' : 'new.creator@example.com')
+    pendingIdentifier || (method === 'phone' ? '+91 98765 43210' : 'new.creator@example.com')
 
   const [code, setCode] = useState('')
   const [error, setError] = useState('')

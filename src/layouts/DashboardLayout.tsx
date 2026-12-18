@@ -96,6 +96,14 @@ export function DashboardLayout() {
   const isAvailabilityRoute = location.pathname === '/bookings/availability'
   const isBookingsRoute = location.pathname.startsWith('/bookings') && !isHomeRoute
 
+  const safeNavigate = (targetPath: string) => {
+    if (isAvailabilityRoute && hasUnsavedChanges && targetPath !== location.pathname) {
+      setPendingLeaveTarget(targetPath)
+      return
+    }
+    navigate(targetPath)
+  }
+
   const guardLeave = (targetPath: string) => (e: MouseEvent) => {
     if (isAvailabilityRoute && hasUnsavedChanges && targetPath !== location.pathname) {
       e.preventDefault()
@@ -158,7 +166,7 @@ export function DashboardLayout() {
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-[22px] h-[22px] rounded-full bg-[var(--brand-accent)] text-white text-[9.5px] font-semibold flex items-center justify-center shrink-0 transition-colors">
-                  AK
+                  {displayInitials}
                 </span>
                 <span className="text-[11px] font-medium text-[#2B2836] truncate">
                   creators.app/{slug}
@@ -368,7 +376,7 @@ export function DashboardLayout() {
               onClick={() => {
                 setKabirPhase('scheduled')
                 setNotificationMode('none')
-                navigate('/bookings/calls')
+                safeNavigate('/bookings/calls')
               }}
               className="h-8 rounded-[8px] bg-[var(--brand-accent)] text-white text-[12px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
             >
@@ -427,7 +435,7 @@ export function DashboardLayout() {
               onClick={() => {
                 setKabirPhase('join_window')
                 setNotificationMode('none')
-                navigate('/bookings/calls')
+                safeNavigate('/bookings/calls')
               }}
               className="h-8 rounded-[8px] bg-[var(--brand-accent)] text-white text-[12px] font-semibold hover:bg-[var(--brand-accent-hover)] shadow-none cursor-pointer"
             >
@@ -486,7 +494,7 @@ export function DashboardLayout() {
               onClick={() => {
                 setKabirPhase('live')
                 setNotificationMode('none')
-                navigate('/bookings/calls')
+                safeNavigate('/bookings/calls')
               }}
               className="h-8 rounded-[8px] bg-[#DC443A] text-white text-[12px] font-semibold hover:bg-[#C6362D] shadow-none cursor-pointer"
             >
@@ -547,7 +555,7 @@ export function DashboardLayout() {
               onClick={() => {
                 setKabirPhase('live')
                 setNotificationMode('none')
-                navigate('/bookings/calls')
+                safeNavigate('/bookings/calls')
               }}
               className="h-8 rounded-[8px] bg-[#DC443A] text-white text-[12px] font-semibold hover:bg-[#C6362D] shadow-none cursor-pointer"
             >
@@ -585,14 +593,14 @@ export function DashboardLayout() {
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
-                onClick={() => navigate('/bookings/intro')}
+                onClick={() => safeNavigate('/bookings/intro')}
                 className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-left cursor-pointer"
               >
                 C0 Intro
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/bookings/calls')}
+                onClick={() => safeNavigate('/bookings/calls')}
                 className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-left cursor-pointer"
               >
                 C1 Calls
@@ -601,7 +609,7 @@ export function DashboardLayout() {
                 type="button"
                 onClick={() => {
                   setKabirPhase('scheduled')
-                  navigate('/bookings/calls')
+                  safeNavigate('/bookings/calls')
                 }}
                 className={`px-2 py-1.5 rounded-lg text-left cursor-pointer ${
                   kabirPhase === 'scheduled'
@@ -615,7 +623,7 @@ export function DashboardLayout() {
                 type="button"
                 onClick={() => {
                   setKabirPhase('join_window')
-                  navigate('/bookings/calls')
+                  safeNavigate('/bookings/calls')
                 }}
                 className={`px-2 py-1.5 rounded-lg text-left cursor-pointer ${
                   kabirPhase === 'join_window'
@@ -629,7 +637,7 @@ export function DashboardLayout() {
                 type="button"
                 onClick={() => {
                   setKabirPhase('live')
-                  navigate('/bookings/calls')
+                  safeNavigate('/bookings/calls')
                 }}
                 className={`px-2 py-1.5 rounded-lg text-left cursor-pointer ${
                   kabirPhase === 'live'

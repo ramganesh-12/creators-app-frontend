@@ -4,8 +4,8 @@ import { AuthBackButton, AuthPrimaryButton, EmailPill } from '../../components/a
 
 export function AuthResetPasswordPage() {
   const navigate = useNavigate()
-  const { identifier } = useAuthFlow()
-  const email = identifier || 'aanya@example.com'
+  const { pendingIdentifier } = useAuthFlow()
+  const email = pendingIdentifier || 'aanya@example.com'
 
   return (
     <div className="px-7 pt-7 pb-8">

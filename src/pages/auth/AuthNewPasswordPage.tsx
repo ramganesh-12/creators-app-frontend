@@ -20,8 +20,8 @@ function isStrongPassword(pw: string) {
 
 export function AuthNewPasswordPage() {
   const navigate = useNavigate()
-  const { identifier, updateAccountPassword } = useAuthFlow()
-  const email = identifier || 'aanya@example.com'
+  const { pendingIdentifier, updateAccountPassword } = useAuthFlow()
+  const email = pendingIdentifier || 'aanya@example.com'
 
   const [password, setPassword] = useState('')
   const [touched, setTouched] = useState(false)

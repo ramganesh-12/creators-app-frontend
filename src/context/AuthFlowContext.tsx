@@ -82,6 +82,7 @@ interface AuthFlowContextValue {
   method: AuthMethod
   setMethod: (method: AuthMethod) => void
   identifier: string
+  pendingIdentifier: string
   setIdentifier: (value: string) => void
   isExistingAccount: boolean
   setIsExistingAccount: (value: boolean) => void
@@ -332,9 +333,11 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
     return acct?.profile ? { ...base, ...acct.profile } : base
   })
   const [isAuthenticated, setIsAuthenticatedState] = useState(initialSession.isAuthenticated)
+  const isAuthenticatedRef = useRef(initialSession.isAuthenticated)
   const [lastRoute, setLastRouteState] = useState<string>(loadLastRoute)
 
   const setIsAuthenticated = (value: boolean) => {
+    isAuthenticatedRef.current = value
     if (value) {
       const activeId = identifierRef.current || loadPendingIdentifier() || 'aanya@example.com'
       identifierRef.current = activeId
@@ -363,12 +366,20 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const syncFromStorage = () => {
       const next = loadStoredSession()
-      identifierRef.current = next.identifier
-      setIdentifierState(next.identifier)
-      setIsAuthenticatedState(next.isAuthenticated)
       setLastRouteState(loadLastRoute())
       setRegisteredAccounts(loadStoredAccounts())
       setClaimedUsernames(loadStoredUsernames())
+
+      // Do not wipe in-progress unauthenticated auth drafts when window regains focus (e.g. OS file picker or alt-tab)
+      if (!isAuthenticatedRef.current && !next.isAuthenticated) {
+        return
+      }
+
+      isAuthenticatedRef.current = next.isAuthenticated
+      identifierRef.current = next.identifier
+      setIdentifierState(next.identifier)
+      setIsAuthenticatedState(next.isAuthenticated)
+
       if (next.isAuthenticated && next.identifier) {
         const accounts = loadStoredAccounts()
         const acct = accounts[normalizeAccountKey(next.identifier)]
@@ -611,6 +622,7 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
     persistPendingIdentifier('')
     setIsExistingAccount(false)
     clearProfileDraft()
+    isAuthenticatedRef.current = false
     setIsAuthenticatedState(false)
     setLastRouteState('/bookings/intro')
     persistSession('', false)
@@ -624,6 +636,7 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
     persistPendingIdentifier('')
     setIsExistingAccount(false)
     setProfile(defaultProfile)
+    isAuthenticatedRef.current = false
     setIsAuthenticatedState(false)
     setLastRouteState('/bookings/intro')
     persistSession('', false)
@@ -640,6 +653,7 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
         method,
         setMethod,
         identifier,
+        pendingIdentifier: identifier || loadPendingIdentifier(),
         setIdentifier,
         isExistingAccount,
         setIsExistingAccount,

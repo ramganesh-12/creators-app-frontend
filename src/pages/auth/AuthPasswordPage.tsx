@@ -16,13 +16,13 @@ export function AuthPasswordPage() {
     (location.state as { passwordResetSuccess?: boolean } | null)?.passwordResetSuccess,
   )
   const {
-    identifier,
+    pendingIdentifier,
     setIsAuthenticated,
     verifyAccountPassword,
     getResumeRoute,
     hydrateAccountSession,
   } = useAuthFlow()
-  const email = identifier || 'aanya@example.com'
+  const email = pendingIdentifier || 'aanya@example.com'
 
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')

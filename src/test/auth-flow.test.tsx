@@ -184,11 +184,13 @@ describe('01-auth: Creator Registration & Login Flow', () => {
     window.localStorage.removeItem('creators_app_usernames_v1')
     const user = userEvent.setup()
 
-    // 1. New signup stops midway at OTP
+    // 1. New signup stops midway at OTP (and window focus / alt-tab must NOT wipe the email pill)
     const first = renderAt('/auth/start')
     await user.type(await screen.findByPlaceholderText('you@email.com'), 'qwerty@asus.com')
     await user.click(screen.getByRole('button', { name: /continue with email/i }))
     expect(await screen.findByRole('heading', { name: /create a password/i })).toBeInTheDocument()
+    window.dispatchEvent(new Event('focus'))
+    expect(screen.getByText('qwerty@asus.com')).toBeInTheDocument()
 
     await user.type(screen.getByPlaceholderText('Create a password'), 'Strong@123')
     await user.click(screen.getByRole('button', { name: /create account/i }))

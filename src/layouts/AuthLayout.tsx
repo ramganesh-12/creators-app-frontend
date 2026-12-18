@@ -31,7 +31,7 @@ export function AuthLayout() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [canDismiss, navigate])
 
-  if (isAuthenticated && isStartStep) {
+  if (isAuthenticated && canDismiss) {
     const resume = getResumeRoute(identifier)
     return <Navigate to={resume === '/bookings/intro' ? lastRoute : resume} replace />
   }
