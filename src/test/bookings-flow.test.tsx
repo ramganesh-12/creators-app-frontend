@@ -53,7 +53,7 @@ describe('02-bookings: Calls & Availability Flow', () => {
 
     // Open C27 Add unavailable days modal
     await user.click(screen.getByRole('button', { name: /add unavailable days/i }))
-    expect(screen.getByText(/2 booked calls fall on these days/i)).toBeInTheDocument()
+    expect(await screen.findByText(/2 booked calls fall on these days/i)).toBeInTheDocument()
     expect(screen.getByText('Ananya Rao')).toBeInTheDocument()
     expect(screen.getByText('Mamaearth')).toBeInTheDocument()
 

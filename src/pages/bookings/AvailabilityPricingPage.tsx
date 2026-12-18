@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -32,12 +32,22 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  toDateKey,
-  UnavailableDaysModal,
-  type UnavailableRangeItem,
-} from '../../components/bookings/UnavailableDaysModal'
+import { type UnavailableRangeItem } from '../../components/bookings/UnavailableDaysModal'
 import { useBookings } from '../../context/BookingsContext'
+
+const loadUnavailableDaysModal = () =>
+  import('../../components/bookings/UnavailableDaysModal').then((m) => ({
+    default: m.UnavailableDaysModal,
+  }))
+
+const UnavailableDaysModal = lazy(loadUnavailableDaysModal)
+
+function toDateKey(d: Date) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
 
 interface TimeSlot {
   id: string
@@ -183,6 +193,10 @@ export function AvailabilityPricingPage() {
     buildInitialUnavailable(),
   )
   const [showUnavailableModal, setShowUnavailableModal] = useState(false)
+
+  useEffect(() => {
+    void loadUnavailableDaysModal()
+  }, [])
 
   // Booking rules
   const [breakBetween, setBreakBetween] = useState('15 min')
@@ -1038,17 +1052,21 @@ export function AvailabilityPricingPage() {
       </div>
 
       {/* C27: Add Unavailable Days shadcn Dialog */}
-      <UnavailableDaysModal
-        open={showUnavailableModal}
-        existingBlockedDateKeys={existingBlockedDateKeys}
-        existingBlockedHint={existingBlockedHint}
-        onClose={() => setShowUnavailableModal(false)}
-        onAdd={(item) => {
-          setUnavailableList((prev) => [...prev, item])
-          setShowUnavailableModal(false)
-          markDirty()
-        }}
-      />
+      {showUnavailableModal && (
+        <Suspense fallback={null}>
+          <UnavailableDaysModal
+            open={showUnavailableModal}
+            existingBlockedDateKeys={existingBlockedDateKeys}
+            existingBlockedHint={existingBlockedHint}
+            onClose={() => setShowUnavailableModal(false)}
+            onAdd={(item) => {
+              setUnavailableList((prev) => [...prev, item])
+              setShowUnavailableModal(false)
+              markDirty()
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* C40b: Changes Saved Emerald Green Toast */}
       {showSavedToast && (

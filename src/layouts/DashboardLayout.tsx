@@ -94,7 +94,7 @@ export function DashboardLayout() {
 
           {/* YOUR WEBSITE Switcher */}
           <div className="mt-3">
-            <p className="px-1.5 text-[9px] font-semibold uppercase tracking-[0.06em] text-[#8A8696]">
+            <p className="px-1.5 text-[9px] font-semibold uppercase tracking-[0.06em] text-[#636070]">
               YOUR WEBSITE
             </p>
             <Link
@@ -116,10 +116,10 @@ export function DashboardLayout() {
 
           {/* OVERVIEW */}
           <div className="mt-3">
-            <p className="px-2 text-[9px] font-semibold uppercase tracking-[0.06em] text-[#8A8696]">
+            <p className="px-2 text-[9px] font-semibold uppercase tracking-[0.06em] text-[#636070]">
               OVERVIEW
             </p>
-            <nav className="mt-1 flex flex-col gap-0.5 text-[12px]">
+            <nav aria-label="Overview" className="mt-1 flex flex-col gap-0.5 text-[12px]">
               <NavLink
                 to="/bookings/home"
                 onClick={guardLeave('/bookings/home')}
@@ -171,10 +171,10 @@ export function DashboardLayout() {
 
           {/* MAIN */}
           <div className="mt-3">
-            <p className="px-2 text-[9px] font-semibold uppercase tracking-[0.06em] text-[#8A8696]">
+            <p className="px-2 text-[9px] font-semibold uppercase tracking-[0.06em] text-[#636070]">
               MAIN
             </p>
-            <nav className="mt-1 flex flex-col gap-0.5 text-[12px]">
+            <nav aria-label="Main" className="mt-1 flex flex-col gap-0.5 text-[12px]">
               <span className="flex items-center justify-between px-2.5 py-[5px] rounded-[7px] text-[#3F3D4B] hover:bg-[#EFEFF3] cursor-pointer">
                 <span className="flex items-center gap-2">
                   <Handshake className="w-[13.5px] h-[13.5px] text-[#5B5868]" strokeWidth={1.7} />
@@ -197,10 +197,10 @@ export function DashboardLayout() {
 
           {/* MORE */}
           <div className="mt-3">
-            <p className="px-2 text-[9px] font-semibold uppercase tracking-[0.06em] text-[#8A8696]">
+            <p className="px-2 text-[9px] font-semibold uppercase tracking-[0.06em] text-[#636070]">
               MORE
             </p>
-            <nav className="mt-1 flex flex-col gap-0.5 text-[12px]">
+            <nav aria-label="More" className="mt-1 flex flex-col gap-0.5 text-[12px]">
               <span className="flex items-center gap-2 px-2.5 py-[5px] rounded-[7px] text-[#3F3D4B] hover:bg-[#EFEFF3] cursor-pointer">
                 <Wallet className="w-[13.5px] h-[13.5px] text-[#5B5868]" strokeWidth={1.7} />
                 <span>Wallet &amp; Earnings</span>
@@ -222,7 +222,7 @@ export function DashboardLayout() {
               </span>
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold text-[#17161C] truncate">Karina Dang</p>
-                <p className="text-[9.5px] text-[#8A8696] truncate">karinadang.design@gmai</p>
+                <p className="text-[9.5px] text-[#636070] truncate">karinadang.design@gmai</p>
               </div>
             </div>
             <ChevronsUpDown className="w-3.5 h-3.5 text-[#8A8696] shrink-0" />

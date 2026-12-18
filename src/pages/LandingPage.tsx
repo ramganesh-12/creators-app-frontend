@@ -29,14 +29,17 @@ export function LandingPageView({ interactive = true }: LandingPageViewProps) {
       <header className="w-full bg-[#F4F4F4]">
         <div className="max-w-[1440px] mx-auto px-6 h-[56px] flex items-center justify-between gap-6">
           {/* Solid gray rectangle logo placeholder */}
-          <div className="w-[100px] h-[24px] bg-[#B8B8B8] shrink-0" />
+          <div aria-hidden="true" className="w-[100px] h-[24px] bg-[#B8B8B8] shrink-0" />
 
           {/* Nav 1 - Nav 4 */}
-          <nav className="hidden md:flex items-center gap-7 text-[12.5px] font-normal text-[#6B6B6B] -ml-24">
-            <span className="cursor-pointer hover:text-[#222222]">Nav 1</span>
-            <span className="cursor-pointer hover:text-[#222222]">Nav 2</span>
-            <span className="cursor-pointer hover:text-[#222222]">Nav 3</span>
-            <span className="cursor-pointer hover:text-[#222222]">Nav 4</span>
+          <nav
+            aria-label="Primary"
+            className="hidden md:flex items-center gap-7 text-[12.5px] font-normal text-[#595959] -ml-24"
+          >
+            <span>Nav 1</span>
+            <span>Nav 2</span>
+            <span>Nav 3</span>
+            <span>Nav 4</span>
           </nav>
 
           {/* Right Actions */}
@@ -61,7 +64,7 @@ export function LandingPageView({ interactive = true }: LandingPageViewProps) {
 
       {/* Hero Section */}
       <main className="max-w-[980px] mx-auto px-6 pt-20 pb-20 text-center">
-        <p className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#8E8E8E]">
+        <p className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#666666]">
           PLACEHOLDER EYEBROW TEXT
         </p>
 
@@ -69,7 +72,7 @@ export function LandingPageView({ interactive = true }: LandingPageViewProps) {
           Lo-Fi Dummy Headline Goes Here
         </h1>
 
-        <p className="mt-4 text-[14px] leading-[1.55] text-[#6E6E6E] max-w-[460px] mx-auto">
+        <p className="mt-4 text-[14px] leading-[1.55] text-[#595959] max-w-[460px] mx-auto">
           Placeholder supporting copy for the dummy landing page. This text stands in for real
           messaging until content is finalized.
         </p>
@@ -87,13 +90,13 @@ export function LandingPageView({ interactive = true }: LandingPageViewProps) {
             to="/bookings/intro"
             className="inline-flex items-center justify-center px-5 h-[36px] rounded-[5px] bg-[#FFFFFF] text-[#333333] text-[12.5px] font-medium border border-[#CCCCCC] hover:bg-[#F5F5F5] transition-colors"
           >
-            Learn More
+            Explore Bookings
           </NavAction>
         </div>
 
         {/* Sharp-cornered Image Placeholder Block matching Figma */}
         <div className="mt-9 w-full max-w-[920px] mx-auto h-[400px] bg-[#D4D4D4] flex items-center justify-center">
-          <span className="text-[12px] font-normal uppercase tracking-[0.06em] text-[#7A7A7A]">
+          <span className="text-[12px] font-normal uppercase tracking-[0.06em] text-[#4A4A4A]">
             IMAGE PLACEHOLDER
           </span>
         </div>

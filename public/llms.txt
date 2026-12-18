@@ -1,0 +1,12 @@
+# Creators.app — Creator Studio
+
+> Creators.app helps creators build a personal website, accept 1:1 paid video and voice call bookings, and manage weekly availability and pricing.
+
+## Key Flows
+
+- [Landing Page](/): Overview and entry point to Creator Studio.
+- [Creator Sign In & Registration](/auth/start): Start authentication with email or mobile number.
+- [Website Preview & Theme Customization](/auth/website-preview): Customize creator website colors and typography.
+- [Bookings Overview](/bookings/intro): Introduction to 1:1 creator call bookings.
+- [Calls Management](/bookings/calls): Review incoming booking requests and upcoming scheduled calls.
+- [Availability & Pricing](/bookings/availability): Configure weekly call hours, unavailable dates, and call pricing.

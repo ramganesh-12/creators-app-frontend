@@ -10,4 +10,20 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('react-day-picker') || id.includes('date-fns')) {
+            return 'calendar-vendor'
+          }
+          if (id.includes('radix-ui') || id.includes('lucide-react')) {
+            return 'ui-vendor'
+          }
+          return 'vendor'
+        },
+      },
+    },
+  },
 })
