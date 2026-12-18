@@ -124,6 +124,8 @@ export function AuthStartPage() {
           </div>
 
           <AuthTextInput
+            key={method}
+            autoFocus
             id="auth-identifier"
             type={method === 'email' ? 'email' : 'tel'}
             autoComplete={method === 'email' ? 'email' : 'tel'}

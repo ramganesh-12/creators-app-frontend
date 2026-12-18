@@ -55,8 +55,8 @@ describe('01-auth: Creator Registration & Login Flow', () => {
     expect(await screen.findByRole('heading', { name: /check your inbox/i })).toBeInTheDocument()
     expect(screen.getByText(/didn't get it\? resend link/i)).toBeInTheDocument()
 
-    // Complete password reset -> sets new password and logs in with it
-    await user.click(screen.getByRole('button', { name: /set new password/i }))
+    // Complete password reset via demo reset link -> sets new password and logs in with it
+    await user.click(screen.getByRole('link', { name: /open reset link/i }))
     expect(await screen.findByRole('heading', { name: /set a new password/i })).toBeInTheDocument()
     await user.type(screen.getByPlaceholderText('Enter a new password'), 'NewPass@99')
     await user.click(screen.getByRole('button', { name: /save new password/i }))

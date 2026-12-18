@@ -24,12 +24,12 @@ export function AuthCheckInboxPage() {
         </p>
       </div>
 
-      <div className="mt-6 space-y-2.5">
-        <AuthPrimaryButton type="button" onClick={() => navigate('/auth/new-password')}>
-          Set New Password
+      <div className="mt-6">
+        <AuthPrimaryButton type="button" onClick={() => navigate('/auth/password')}>
+          Back to Log In
         </AuthPrimaryButton>
 
-        <div className="mt-4 flex items-center justify-between gap-3 text-[12.5px] leading-5">
+        <div className="mt-5 flex items-center justify-between gap-3 text-[12.5px] leading-5">
           <Link
             to="/auth/reset-password"
             className="font-normal text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
@@ -37,10 +37,10 @@ export function AuthCheckInboxPage() {
             Didn&apos;t get it? Resend link
           </Link>
           <Link
-            to="/auth/password"
-            className="font-semibold text-[var(--text-primary)] hover:opacity-75 transition-opacity"
+            to="/auth/new-password"
+            className="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors"
           >
-            Back to Log In
+            Open reset link (demo)
           </Link>
         </div>
       </div>

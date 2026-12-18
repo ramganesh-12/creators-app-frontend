@@ -56,6 +56,7 @@ export function AuthNewPasswordPage() {
 
       <form onSubmit={handleSubmit} className="mt-5" noValidate>
         <AuthPasswordInput
+          autoFocus
           id="reset-new-password"
           autoComplete="new-password"
           placeholder="Enter a new password"

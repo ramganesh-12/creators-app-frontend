@@ -76,6 +76,7 @@ export function AuthPasswordPage() {
 
       <form onSubmit={handleSubmit} className="mt-5" noValidate>
         <AuthPasswordInput
+          autoFocus
           id="existing-password"
           autoComplete="current-password"
           placeholder="Enter your password"

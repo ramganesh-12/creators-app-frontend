@@ -330,6 +330,7 @@ export function AuthProfilePage() {
                 First Name
               </Label>
               <AuthTextInput
+                autoFocus
                 id="profile-first-name"
                 placeholder="First name"
                 value={firstName}
